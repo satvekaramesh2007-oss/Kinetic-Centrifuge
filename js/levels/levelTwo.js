@@ -5,17 +5,19 @@
     name: "Pressure Works",
     worldWidth: 2900,
     start: Object.freeze({ x: 90, y: 430 }),
+    challengeDuration: 100,
+    gearSynchronization: Object.freeze({ phaseStiffness: 5.2 }),
     wind: Object.freeze({
       baseStrength: 0.34,
-      gustIntensity: 0.46,
-      gustPeriod: 6.4,
+      gustIntensity: 0.52,
+      gustPeriod: 6.2,
       directionPeriod: 9.5,
       phaseOffset: 2.1,
-      lullFirstDelay: 18,
-      lullInterval: 27,
-      lullDuration: 10,
-      lullWarningDuration: 5,
-      lullIntensity: 0.82
+      lullFirstDelay: 16,
+      lullInterval: 24,
+      lullDuration: 9,
+      lullWarningDuration: 4.5,
+      lullIntensity: 0.88
     }),
     requiredOres: 5,
     lanes: Object.freeze([
@@ -54,7 +56,13 @@
       { x: 2200, y: 368, width: 300, height: 18 },
       { x: 2560, y: 380, width: 340, height: 18 }
     ]),
-    centrifuge: Object.freeze({ x: 450, y: 440, radius: 36 }),
+    centrifuge: Object.freeze({
+      x: 450,
+      y: 440,
+      radius: 36,
+      inertia: 3.5,
+      angularFriction: 0.45
+    }),
     drums: Object.freeze([
       { x: 670, y: 450, width: 76, height: 40, density: 1.8 },
       { x: 1120, y: 450, width: 76, height: 40, density: 2.7 },
@@ -153,10 +161,10 @@
         direction: 1
       },
       {
-        sourceRingId: "pressure-lower-light-ring",
+        sourceRingId: "pressure-upper-heavy-ring",
         ringId: "pressure-lower-medium-ring",
-        ratio: 0.9,
-        connectionType: "belt",
+        ratio: 0.88,
+        connectionType: "crossed-belt",
         direction: 1
       },
       {

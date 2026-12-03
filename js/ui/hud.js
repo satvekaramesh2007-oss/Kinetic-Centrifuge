@@ -23,7 +23,8 @@
       gearTrain,
       windSystem,
       tutorialGuide,
-      visitedLaneTargets
+      visitedLaneTargets,
+      challengeTimeRemaining
     ) {
       const laneProgress = oreManager.getSummary().lanes;
       const hasLanes = laneProgress.length > 0;
@@ -108,11 +109,26 @@
         );
         context.fillStyle = "#a9bfbd";
         context.font = "9px Segoe UI, sans-serif";
-        const gearReadout = hasLanes
-          ? `${gearTrain.isSynchronized ? "SYNC" : "ALIGNING"} · ${gearTrain.gears.length} LINKED GEARS`
-          : gearTrain.getReadout();
+        let gearReadout = gearTrain.getReadout();
+        if (hasLanes) {
+          const ringById = new Map(level.rings.map((ring) => [ring.id, ring]));
+          const crossLaneLinks = level.ringLinks.filter((link) =>
+            ringById.get(link.sourceRingId).laneId !== ringById.get(link.ringId).laneId
+          ).length;
+          const linkLabel = `${crossLaneLinks} CROSS-LANE LINK${crossLaneLinks === 1 ? "" : "S"}`;
+          gearReadout = `${gearTrain.isSynchronized ? "SYNC" : "ALIGNING"} · ${gearTrain.gears.length} GEARS · ${linkLabel}`;
+        }
         context.fillText(`GEARS ${gearReadout}`, 31, 169 + verticalOffset);
-        context.fillText(`TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`, 31, 181 + verticalOffset);
+        const remainingSeconds = Number.isFinite(challengeTimeRemaining)
+          ? Math.ceil(Math.max(0, challengeTimeRemaining))
+          : null;
+        const transferReadout = remainingSeconds === null
+          ? `TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`
+          : `LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm · ${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, "0")} · TARGETS ${visitedLaneTargets.size}/${level.lanes.length}`;
+        context.fillStyle = remainingSeconds !== null && remainingSeconds <= 20
+          ? palette.ore
+          : "#a9bfbd";
+        context.fillText(transferReadout, 31, 181 + verticalOffset);
         const wind = windSystem.current;
         const windDirection = wind.direction > 0 ? "EAST" : "WEST";
         context.fillStyle = "#b7d8cb";

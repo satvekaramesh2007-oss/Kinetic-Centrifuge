@@ -17,7 +17,14 @@
   }
 
   class GearTrain {
-    constructor(definitions, rings, ringLinks) {
+    constructor(definitions, rings, ringLinks, synchronization = null) {
+      if (synchronization !== null &&
+          (!synchronization ||
+            typeof synchronization !== "object" ||
+            !Number.isFinite(synchronization.phaseStiffness) ||
+            synchronization.phaseStiffness <= 0)) {
+        throw new RangeError("Gear synchronization requires a positive finite phase stiffness.");
+      }
       this.gears = definitions.map((definition) => new CoupledGear(definition));
       this.gearById = new Map(this.gears.map((gear) => [gear.id, gear]));
       if (this.gearById.size !== this.gears.length) {
@@ -27,6 +34,11 @@
       this.ringById = new Map(rings.map((ring) => [ring.id, ring]));
       if (this.ringById.size !== rings.length) {
         throw new Error("Collector ring IDs must be unique within a gear train.");
+      }
+      if (synchronization) {
+        for (const body of [...this.gears, ...this.ringById.values()]) {
+          body.phaseStiffness = synchronization.phaseStiffness;
+        }
       }
       this.ringDrivers = new Map();
       this.ringOrder = [];

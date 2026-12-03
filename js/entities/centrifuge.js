@@ -19,18 +19,28 @@
       const initialRotationPhase = options.initialRotationPhase === undefined
         ? 0
         : options.initialRotationPhase;
+      const inertia = options.inertia === undefined ? config.inertia : options.inertia;
+      const angularFriction = options.angularFriction === undefined
+        ? config.angularFriction
+        : options.angularFriction;
       if (!Number.isFinite(initialAngularVelocity) ||
           initialAngularVelocity < 0 ||
           initialAngularVelocity > config.maxAngularSpeed ||
           !Number.isFinite(initialWindMomentum) ||
           initialWindMomentum < 0 ||
           initialWindMomentum > config.maxWindMomentum ||
-          !Number.isFinite(initialRotationPhase)) {
-        throw new RangeError("Centrifuge initial rotation and wind settings are invalid.");
+          !Number.isFinite(initialRotationPhase) ||
+          !Number.isFinite(inertia) ||
+          inertia <= 0 ||
+          !Number.isFinite(angularFriction) ||
+          angularFriction <= 0) {
+        throw new RangeError("Centrifuge rotation and physical settings are invalid.");
       }
       this.x = options.x;
       this.y = options.y;
       this.radius = options.radius || 36;
+      this.inertia = inertia;
+      this.angularFriction = angularFriction;
       this.charge = 0;
       this.windMomentum = initialWindMomentum;
       this.playerMomentum = 0;
@@ -40,7 +50,7 @@
       this.rotation = this.rotationPhase % (Math.PI * 2);
       this.angularVelocity = initialAngularVelocity;
       this.angularAcceleration = 0;
-      this.rotationalMomentum = config.inertia * initialAngularVelocity;
+      this.rotationalMomentum = this.inertia * initialAngularVelocity;
       this.externalLoadTorque = 0;
       this.environmentalWindTorque = 0;
       this.alignmentTargetPhase = config.alignmentTargetPhase;
@@ -131,9 +141,9 @@
       const alignmentEfficiency = 0.1 + this.alignmentScore * 0.9;
       const driveTorque = effort * (config.driveTorque + this.windMomentum * config.windTorque) *
         alignmentEfficiency + this.environmentalWindTorque;
-      const frictionTorque = this.angularVelocity * config.angularFriction;
+      const frictionTorque = this.angularVelocity * this.angularFriction;
       this.angularAcceleration = clamp(
-        (driveTorque - frictionTorque - externalLoadTorque) / config.inertia,
+        (driveTorque - frictionTorque - externalLoadTorque) / this.inertia,
         -config.maxAngularAcceleration,
         config.maxAngularAcceleration
       );
@@ -173,7 +183,7 @@
         this.stallTimer = Math.max(0, this.stallTimer - deltaTime * 0.5);
       }
 
-      this.rotationalMomentum = config.inertia * this.angularVelocity;
+      this.rotationalMomentum = this.inertia * this.angularVelocity;
       this.rotationPhase += this.angularVelocity * deltaTime;
       this.rotation = this.rotationPhase % (Math.PI * 2);
     }

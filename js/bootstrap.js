@@ -221,6 +221,16 @@
       wind.particleCount >= 0;
   }
 
+  function isValidGearSynchronization(settings) {
+    return settings === undefined ||
+      Boolean(
+        settings &&
+        typeof settings === "object" &&
+        !Array.isArray(settings) &&
+        isPositiveFiniteNumber(settings.phaseStiffness)
+      );
+  }
+
   function isValidLaneConfiguration(level, canvasHeight, gameConfig) {
     if (level.lanes === undefined) {
       return level.ores.every((ore) => !ore.laneId) &&
@@ -303,6 +313,9 @@
       typeof level.name === "string" &&
       isPositiveFiniteNumber(level.worldWidth) &&
       level.worldWidth >= canvasWidth &&
+      (level.challengeDuration === undefined ||
+        isPositiveFiniteNumber(level.challengeDuration)) &&
+      isValidGearSynchronization(level.gearSynchronization) &&
       level.start &&
       Number.isFinite(level.start.x) &&
       Number.isFinite(level.start.y) &&
@@ -319,6 +332,10 @@
           level.centrifuge.initialWindMomentum <= gameConfig.centrifuge.maxWindMomentum)) &&
       (level.centrifuge.initialRotationPhase === undefined ||
         Number.isFinite(level.centrifuge.initialRotationPhase)) &&
+      (level.centrifuge.inertia === undefined ||
+        isPositiveFiniteNumber(level.centrifuge.inertia)) &&
+      (level.centrifuge.angularFriction === undefined ||
+        isPositiveFiniteNumber(level.centrifuge.angularFriction)) &&
       Array.isArray(level.platforms) &&
       Array.isArray(level.drums) &&
       Array.isArray(level.ores) &&

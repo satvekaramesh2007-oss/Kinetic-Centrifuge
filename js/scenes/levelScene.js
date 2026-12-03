@@ -32,7 +32,12 @@
       this.oreManager = new OreManager(this.level, this.eventBus);
       this.ores = this.oreManager.ores;
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
-      this.gearTrain = new GearTrain(this.level.gears, this.rings, this.level.ringLinks);
+      this.gearTrain = new GearTrain(
+        this.level.gears,
+        this.rings,
+        this.level.ringLinks,
+        this.level.gearSynchronization
+      );
       this.gears = this.gearTrain.gears;
       this.windSystem = new WindSystem(this.level.wind);
       this.tutorialGuide = this.levelIndex === 0
@@ -51,6 +56,21 @@
       this.completionRequested = false;
       this.fallRequested = false;
       this.visitedLaneTargets = new Set();
+      this.challengeTimeRemaining = Number.isFinite(this.level.challengeDuration)
+        ? this.level.challengeDuration
+        : null;
+      this.challengeFailed = false;
+      this.challengeFailureReason = "";
+    }
+
+    failChallenge(reason) {
+      if (this.challengeTimeRemaining === null || this.challengeFailed) {
+        return false;
+      }
+      this.challengeFailed = true;
+      this.challengeFailureReason = reason;
+      this.state.setStatus(`Pressure Works failed: ${reason} Press R to retry.`);
+      return true;
     }
 
     update(deltaTime) {
@@ -63,6 +83,16 @@
       }
       if (this.state.levelComplete) {
         return;
+      }
+      if (this.challengeFailed) {
+        return;
+      }
+      if (this.challengeTimeRemaining !== null) {
+        this.challengeTimeRemaining = Math.max(0, this.challengeTimeRemaining - deltaTime);
+        if (this.challengeTimeRemaining === 0) {
+          this.failChallenge("Time expired before both lane targets were cleared.");
+          return;
+        }
       }
 
       this.windSystem.update(deltaTime);
@@ -126,6 +156,22 @@
           : `${result.ore.label} rejected: ${result.reason.replace("-", " ")} at the ${result.ring.destinationLabel.toLowerCase()} ring.`;
         this.state.setStatus(status);
       }
+      const summary = this.oreManager.getSummary();
+      if (this.challengeTimeRemaining !== null) {
+        const impossibleLane = summary.lanes.find((lane) => {
+          const recoverableOres = this.ores.filter((ore) =>
+            ore.laneId === lane.id &&
+            (ore.state === "uncollected" || ore.state === "routing")
+          ).length;
+          return lane.delivered + recoverableOres < lane.required;
+        });
+        if (impossibleLane) {
+          this.failChallenge(
+            `${impossibleLane.label} no longer has enough ore to meet its ${impossibleLane.required}-ore quota.`
+          );
+          return;
+        }
+      }
       if (this.tutorialGuide) {
         const lullsWereEnabled = this.tutorialGuide.lullsEnabled;
         this.tutorialGuide.update({
@@ -147,9 +193,15 @@
         const lane = this.level.lanes &&
           this.level.lanes.find((candidate) => candidate.id === ring.laneId);
         if (lane && ring.id === lane.targetRingId) {
+          const laneProgress = summary.lanes.find((progress) => progress.id === lane.id);
+          if (laneProgress.delivered < lane.requiredOres) {
+            this.state.setStatus(
+              `${lane.label} target locked — deliver ${lane.requiredOres - laneProgress.delivered} more ore first.`
+            );
+            continue;
+          }
           this.visitedLaneTargets.add(lane.id);
         }
-        const summary = this.oreManager.getSummary();
         if (this.state.oresCollected < this.level.requiredOres) {
           this.state.setStatus(`Collector locked — find ${this.level.requiredOres - this.state.oresCollected} more ore.`);
         } else if (summary.delivered < this.level.requiredOres) {
@@ -177,7 +229,11 @@
 
       if (this.player.y > world.fallResetY && !this.fallRequested) {
         this.fallRequested = true;
-        this.onRestart(this.levelIndex, "You fell! Try another run.");
+        if (this.challengeTimeRemaining !== null) {
+          this.failChallenge("You fell out of the pressure lanes.");
+        } else {
+          this.onRestart(this.levelIndex, "You fell! Try another run.");
+        }
         return;
       }
       if (this.windMechanics.cancelledTimer <= 0) {
@@ -233,8 +289,34 @@
         this.gearTrain,
         this.windSystem,
         this.tutorialGuide,
-        this.visitedLaneTargets
+        this.visitedLaneTargets,
+        this.challengeTimeRemaining
       );
+      if (this.challengeFailed) {
+        this.drawChallengeFailure(context);
+      }
+    }
+
+    drawChallengeFailure(context) {
+      context.save();
+      context.fillStyle = "rgba(6, 15, 19, 0.78)";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "#17282f";
+      context.fillRect(canvas.width / 2 - 270, 188, 540, 164);
+      context.strokeStyle = "#df8957";
+      context.lineWidth = 2;
+      context.strokeRect(canvas.width / 2 - 270, 188, 540, 164);
+      context.textAlign = "center";
+      context.fillStyle = "#ffb18a";
+      context.font = "700 24px Segoe UI, sans-serif";
+      context.fillText("PRESSURE WORKS FAILED", canvas.width / 2, 231);
+      context.fillStyle = "#eef4e9";
+      context.font = "13px Segoe UI, sans-serif";
+      context.fillText(this.challengeFailureReason, canvas.width / 2, 269);
+      context.fillStyle = "#ffd78a";
+      context.font = "700 14px Segoe UI, sans-serif";
+      context.fillText("PRESS R TO RETRY", canvas.width / 2, 315);
+      context.restore();
     }
 
     drawLaneGuides(context, width) {
