@@ -1,0 +1,37 @@
+(() => {
+  "use strict";
+
+  window.KineticCentrifuge.register("levelOne", Object.freeze({
+    name: "Foundry Run",
+    worldWidth: 2600,
+    start: Object.freeze({ x: 100, y: 430 }),
+    requiredOres: 2,
+    platforms: Object.freeze([
+      { x: 0, y: 490, width: 720, height: 80 },
+      { x: 835, y: 490, width: 425, height: 80 },
+      { x: 1390, y: 490, width: 390, height: 80 },
+      { x: 1900, y: 490, width: 700, height: 80 },
+      { x: 920, y: 400, width: 150, height: 18 },
+      { x: 1120, y: 330, width: 155, height: 18 },
+      { x: 1450, y: 390, width: 170, height: 18 },
+      { x: 1710, y: 320, width: 160, height: 18 },
+      { x: 2070, y: 400, width: 170, height: 18 }
+    ]),
+    centrifuge: Object.freeze({ x: 560, y: 440, radius: 36 }),
+    drums: Object.freeze([
+      { x: 1060, y: 450, width: 76, height: 40, density: 2 },
+      { x: 1605, y: 450, width: 76, height: 40, density: 3 }
+    ]),
+    ores: Object.freeze([
+      { x: 990, y: 365, value: 1, phase: 0.2 },
+      { x: 1195, y: 295, value: 1, phase: 1.4 },
+      { x: 1515, y: 355, value: 1, phase: 2.2 },
+      { x: 2145, y: 365, value: 1, phase: 0.8 }
+    ]),
+    rings: Object.freeze([{ x: 2500, y: 451, radius: 43 }]),
+    gears: Object.freeze([
+      { x: 1300, y: 440, radius: 26, speed: 0.8, direction: 1 },
+      { x: 1346, y: 440, radius: 19, speed: 1.05, direction: -1 }
+    ])
+  }));
+})();

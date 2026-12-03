@@ -1,0 +1,42 @@
+(() => {
+  "use strict";
+
+  window.KineticCentrifuge.register("levelTwo", Object.freeze({
+    name: "Pressure Works",
+    worldWidth: 2900,
+    start: Object.freeze({ x: 90, y: 430 }),
+    requiredOres: 2,
+    platforms: Object.freeze([
+      { x: 0, y: 490, width: 600, height: 80 },
+      { x: 720, y: 490, width: 390, height: 80 },
+      { x: 1260, y: 490, width: 420, height: 80 },
+      { x: 1840, y: 490, width: 410, height: 80 },
+      { x: 2410, y: 490, width: 490, height: 80 },
+      { x: 760, y: 390, width: 145, height: 18 },
+      { x: 980, y: 315, width: 160, height: 18 },
+      { x: 1320, y: 390, width: 150, height: 18 },
+      { x: 1560, y: 315, width: 150, height: 18 },
+      { x: 1940, y: 390, width: 150, height: 18 },
+      { x: 2180, y: 320, width: 150, height: 18 },
+      { x: 2500, y: 405, width: 150, height: 18 }
+    ]),
+    centrifuge: Object.freeze({ x: 450, y: 440, radius: 36 }),
+    drums: Object.freeze([
+      { x: 865, y: 450, width: 76, height: 40, density: 3 },
+      { x: 1740, y: 450, width: 76, height: 40, density: 4 },
+      { x: 2300, y: 450, width: 76, height: 40, density: 2 }
+    ]),
+    ores: Object.freeze([
+      { x: 820, y: 355, value: 1, phase: 0.5 },
+      { x: 1040, y: 280, value: 1, phase: 1.5 },
+      { x: 1385, y: 355, value: 1, phase: 2.5 },
+      { x: 2225, y: 285, value: 1, phase: 0.9 }
+    ]),
+    rings: Object.freeze([{ x: 2810, y: 451, radius: 43 }]),
+    gears: Object.freeze([
+      { x: 1155, y: 440, radius: 25, speed: 0.9, direction: 1 },
+      { x: 1200, y: 440, radius: 18, speed: 1.1, direction: -1 },
+      { x: 1775, y: 440, radius: 28, speed: 0.65, direction: -1 }
+    ])
+  }));
+})();

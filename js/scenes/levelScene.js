@@ -1,0 +1,130 @@
+(() => {
+  "use strict";
+
+  const Kinetic = window.KineticCentrifuge;
+  const Player = Kinetic.require("Player");
+  const Centrifuge = Kinetic.require("Centrifuge");
+  const DensityDrum = Kinetic.require("DensityDrum");
+  const Ore = Kinetic.require("Ore");
+  const CollectorRing = Kinetic.require("CollectorRing");
+  const CoupledGear = Kinetic.require("CoupledGear");
+  const WindMechanics = Kinetic.require("WindMechanics");
+  const { world, canvas } = Kinetic.require("config");
+  const assets = Kinetic.require("assets");
+
+  class LevelScene {
+    constructor(options) {
+      this.level = options.level;
+      this.levelIndex = options.levelIndex;
+      this.state = options.state;
+      this.eventBus = options.eventBus;
+      this.input = options.input;
+      this.physics = options.physics;
+      this.collisionManager = options.collisionManager;
+      this.hud = options.hud;
+      this.onComplete = options.onComplete;
+      this.onRestart = options.onRestart;
+      this.player = new Player(this.level.start);
+      this.centrifuge = new Centrifuge(this.level.centrifuge);
+      this.drums = this.level.drums.map((drum) => new DensityDrum(drum));
+      this.ores = this.level.ores.map((ore) => new Ore(ore));
+      this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
+      this.gears = this.level.gears.map((gear) => new CoupledGear(gear));
+      this.windMechanics = new WindMechanics(this.eventBus);
+      this.solids = [...this.level.platforms, ...this.drums.map((drum) => drum.bounds)];
+      this.completionRequested = false;
+      this.fallRequested = false;
+    }
+
+    update(deltaTime) {
+      if (this.input.wasPressed("r")) {
+        this.onRestart(this.state.won ? 0 : this.levelIndex);
+        return;
+      }
+      if (this.state.won) {
+        return;
+      }
+
+      this.centrifuge.update(deltaTime);
+      this.windMechanics.update(
+        this.player,
+        this.centrifuge,
+        this.input,
+        deltaTime,
+        (message) => this.state.setStatus(message)
+      );
+      this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);
+      this.physics.update(
+        this.player,
+        this.input,
+        this.solids,
+        deltaTime,
+        this.level.worldWidth
+      );
+
+      for (const ore of this.ores) {
+        ore.update(this.player, this.collisionManager, this.eventBus, deltaTime);
+      }
+      for (const gear of this.gears) {
+        gear.update(deltaTime);
+      }
+      for (const ring of this.rings) {
+        ring.update(deltaTime);
+        if (!ring.contains(this.player)) {
+          continue;
+        }
+        if (this.state.oresCollected < this.level.requiredOres) {
+          this.state.setStatus(`Collector locked — find ${this.level.requiredOres - this.state.oresCollected} more ore.`);
+        } else if (!this.completionRequested) {
+          this.completionRequested = true;
+          this.onComplete(this.levelIndex);
+        }
+      }
+
+      if (this.player.y > world.fallResetY && !this.fallRequested) {
+        this.fallRequested = true;
+        this.onRestart(this.levelIndex, "You fell! Try another run.");
+        return;
+      }
+      if (!this.player.charging && this.player.launchCooldown <= 0 && this.centrifuge.canEngage(this.player)) {
+        this.state.setStatus("Hold E to wind the centrifuge, release to launch.");
+      } else if (!this.player.charging && this.state.status.startsWith("Hold E")) {
+        this.state.setStatus(`${this.level.name}: build momentum and collect ore.`);
+      }
+
+      const targetCameraX = Math.max(
+        0,
+        Math.min(this.level.worldWidth - canvas.width, this.player.x + this.player.width / 2 - canvas.width * 0.38)
+      );
+      this.state.cameraX += (targetCameraX - this.state.cameraX) * Math.min(1, deltaTime * 5);
+    }
+
+    render(context) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      assets.drawBackground(context, this.state.cameraX, this.state.time, canvas.width, canvas.height);
+
+      for (const platform of this.level.platforms) {
+        if (platform.x + platform.width >= this.state.cameraX && platform.x <= this.state.cameraX + canvas.width) {
+          assets.drawPlatform(context, platform, this.state.cameraX);
+        }
+      }
+      for (const ring of this.rings) {
+        ring.draw(context, this.state.cameraX);
+      }
+      for (const gear of this.gears) {
+        gear.draw(context, this.state.cameraX);
+      }
+      for (const drum of this.drums) {
+        drum.draw(context, this.state.cameraX);
+      }
+      this.centrifuge.draw(context, this.state.cameraX, this.player);
+      for (const ore of this.ores) {
+        ore.draw(context, this.state.cameraX);
+      }
+      this.player.draw(context, this.state.cameraX);
+      this.hud.draw(context, this.state, this.player, this.level, canvas.width);
+    }
+  }
+
+  window.KineticCentrifuge.register("LevelScene", LevelScene);
+})();
