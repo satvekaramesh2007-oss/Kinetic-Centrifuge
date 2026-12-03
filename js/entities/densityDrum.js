@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const { centrifuge: config } = window.KineticCentrifuge.require("config");
   const { palette } = window.KineticCentrifuge.require("assets");
 
   class DensityDrum {
@@ -11,11 +12,25 @@
       this.height = options.height || 40;
       this.density = options.density || 1;
       this.rotation = 0;
+      this.alignmentError = 0;
+      this.alignmentScore = 0;
+      this.isAligned = false;
+      this.isRotating = false;
       this.bounds = { x: this.x, y: this.y, width: this.width, height: this.height };
     }
 
-    update(deltaTime, driveSpeed = 0) {
-      this.rotation = (this.rotation + driveSpeed * deltaTime / Math.sqrt(this.density)) % (Math.PI * 2);
+    update(deltaTime, centrifuge) {
+      const gearRatio = 1 / Math.sqrt(this.density);
+      this.rotation = (this.rotation + centrifuge.angularVelocity * deltaTime * gearRatio) % (Math.PI * 2);
+      const target = (
+        centrifuge.rotationPhase +
+        centrifuge.alignmentTargetPhase -
+        centrifuge.alignmentTrim
+      ) * gearRatio;
+      this.alignmentError = Math.atan2(Math.sin(target - this.rotation), Math.cos(target - this.rotation));
+      this.alignmentScore = Math.max(0, 1 - Math.abs(this.alignmentError) / Math.PI);
+      this.isAligned = Math.abs(this.alignmentError) <= config.alignmentTolerance;
+      this.isRotating = centrifuge.angularVelocity * gearRatio >= config.drumRotationThreshold;
     }
 
     draw(context, cameraX) {
@@ -52,8 +67,17 @@
       context.fillRect(x + 12, centerY - 2, this.width - 24, 4);
       context.save();
       context.translate(x + this.width / 2, centerY);
+      context.fillStyle = "#263b3d";
+      context.beginPath();
+      context.arc(0, 0, 9, 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = this.isAligned ? palette.accent : "#d99b6e";
+      context.lineWidth = this.isRotating ? 2 : 1;
+      context.beginPath();
+      context.arc(0, 0, 8, 0, Math.PI * 2);
+      context.stroke();
       context.rotate(this.rotation);
-      context.strokeStyle = palette.accent;
+      context.strokeStyle = this.isRotating ? palette.accent : "#91a89f";
       context.lineWidth = 3;
       context.beginPath();
       context.moveTo(0, -7);

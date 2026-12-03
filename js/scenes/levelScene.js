@@ -59,6 +59,11 @@
         this.state.cameraX
       );
       this.centrifuge.update(deltaTime);
+      if (this.windMechanics.active && this.centrifuge.stalled) {
+        this.state.setStatus("Centrifuge stalled — use A/D to align the drums while winding.");
+      } else if (this.state.status.startsWith("Centrifuge stalled")) {
+        this.state.setStatus("Centrifuge recovered — keep winding to reach operating speed.");
+      }
       this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);
       const previousPlayerBounds = {
         x: this.player.x,
@@ -79,8 +84,9 @@
         ore.update(this.player, this.collisionManager, this.eventBus, deltaTime, previousPlayerBounds);
       }
       for (const drum of this.drums) {
-        drum.update(deltaTime, this.centrifuge.angularVelocity);
+        drum.update(deltaTime, this.centrifuge);
       }
+      this.centrifuge.updateAlignment(this.drums);
       for (const gear of this.gears) {
         gear.update(deltaTime, this.centrifuge.angularVelocity);
       }
@@ -140,7 +146,7 @@
         ore.draw(context, this.state.cameraX);
       }
       this.player.draw(context, this.state.cameraX);
-      this.hud.draw(context, this.state, this.player, this.level, canvas.width);
+      this.hud.draw(context, this.state, this.player, this.level, canvas.width, this.centrifuge);
     }
   }
 

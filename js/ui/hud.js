@@ -11,9 +11,9 @@
       });
     }
 
-    draw(context, state, player, level, width) {
+    draw(context, state, player, level, width, centrifuge) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 252, 68);
+      context.fillRect(18, 18, 350, 126);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -27,6 +27,32 @@
       context.fillText(`SPEED ${Math.round(Math.abs(player.velocity.x))} u/s`, 184, 59);
       context.fillStyle = palette.ore;
       context.fillText(`ORE ${state.oresCollected}/${state.requiredOres}`, 31, 77);
+
+      if (centrifuge) {
+        const rpm = Math.round(centrifuge.angularVelocity * 60 / (Math.PI * 2));
+        context.fillStyle = "#b7c8bf";
+        context.font = "11px Segoe UI, sans-serif";
+        context.fillText(
+          `SPIN ${centrifuge.angularVelocity.toFixed(2)} rad/s · ${rpm} RPM · α ${centrifuge.angularAcceleration.toFixed(2)} rad/s²`,
+          31,
+          99
+        );
+        context.fillText(
+          `MOMENTUM ${centrifuge.rotationalMomentum.toFixed(2)} · WIND ${Math.round(centrifuge.windMomentum * 100)}%`,
+          31,
+          114
+        );
+        context.fillStyle = centrifuge.stalled
+          ? palette.ore
+          : centrifuge.isOperational
+            ? palette.accent
+            : "#b7c8bf";
+        context.fillText(
+          `DRUMS ${centrifuge.alignedDrums}/${centrifuge.totalDrums} ALIGNED · ${Math.round(centrifuge.alignmentScore * 100)}% · ${centrifuge.motionState.toUpperCase()}`,
+          31,
+          132
+        );
+      }
 
       if (state.won) {
         context.fillStyle = "rgba(8, 20, 23, 0.82)";

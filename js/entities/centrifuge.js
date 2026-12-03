@@ -4,25 +4,57 @@
   const { centrifuge: config } = window.KineticCentrifuge.require("config");
   const { palette } = window.KineticCentrifuge.require("assets");
 
+  function clamp(value, minimum, maximum) {
+    return Math.max(minimum, Math.min(maximum, value));
+  }
+
   class Centrifuge {
     constructor(options) {
       this.x = options.x;
       this.y = options.y;
       this.radius = options.radius || 36;
       this.charge = 0;
+      this.windMomentum = 0;
+      this.playerMomentum = 0;
       this.active = false;
+      this.inputEffort = 0;
       this.rotation = 0;
+      this.rotationPhase = 0;
       this.angularVelocity = 0;
+      this.angularAcceleration = 0;
+      this.rotationalMomentum = 0;
+      this.alignmentTargetPhase = config.alignmentTargetPhase;
+      this.alignmentTrim = 0;
+      this.alignmentScore = 0;
+      this.alignedDrums = 0;
+      this.totalDrums = 0;
+      this.alignmentValid = false;
+      this.stallTimer = 0;
+      this.stalled = false;
       this.selected = false;
       this.hovered = false;
       this.collisionBounds = { x: this.x - 59, y: this.y + 19, width: 118, height: 32 };
     }
 
     get motionState() {
+      if (this.stalled) {
+        return "stalled";
+      }
       if (this.active) {
         return "winding";
       }
-      return this.angularVelocity > 0 ? "coasting" : "stopped";
+      if (this.angularVelocity >= config.minOperatingSpeed) {
+        return "coasting";
+      }
+      return this.angularVelocity > 0 ? "low-speed" : "stopped";
+    }
+
+    get minimumSpeedMet() {
+      return this.angularVelocity >= config.minOperatingSpeed;
+    }
+
+    get isOperational() {
+      return this.minimumSpeedMet && this.alignmentValid && !this.stalled;
     }
 
     canEngage(player) {
@@ -36,25 +68,71 @@
     }
 
     update(deltaTime) {
-      const targetSpeed = this.active
-        ? config.maxAngularSpeed * (0.32 + this.charge * 0.68)
-        : 0;
-      const acceleration = this.active ? config.spinUpAcceleration : config.spinDownAcceleration;
-      const speedChange = Math.max(
-        -acceleration * deltaTime,
-        Math.min(acceleration * deltaTime, targetSpeed - this.angularVelocity)
-      );
-      this.angularVelocity = Math.max(0, this.angularVelocity + speedChange);
-
-      if (!this.active) {
+      const effort = this.active ? clamp(this.inputEffort, 0, 1) : 0;
+      if (this.active) {
+        this.windMomentum = Math.min(
+          config.maxWindMomentum,
+          this.windMomentum + effort * config.windMomentumGain * deltaTime * (0.65 + this.playerMomentum * 0.35)
+        );
+      } else {
+        this.windMomentum = Math.max(0, this.windMomentum - config.windMomentumDecay * deltaTime);
         this.charge = Math.max(0, this.charge - config.chargeDecay * deltaTime);
-        if (this.angularVelocity < 0.035) {
-          this.angularVelocity = 0;
-          this.charge = 0;
-        }
+        this.playerMomentum = Math.max(0, this.playerMomentum - config.playerMomentumDecay * deltaTime);
       }
 
-      this.rotation = (this.rotation + this.angularVelocity * deltaTime) % (Math.PI * 2);
+      const alignmentEfficiency = 0.1 + this.alignmentScore * 0.9;
+      const driveTorque = effort * (config.driveTorque + this.windMomentum * config.windTorque) * alignmentEfficiency;
+      const frictionTorque = this.angularVelocity * config.angularFriction;
+      this.angularAcceleration = clamp(
+        (driveTorque - frictionTorque) / config.inertia,
+        -config.maxAngularAcceleration,
+        config.maxAngularAcceleration
+      );
+      this.angularVelocity = clamp(
+        this.angularVelocity + this.angularAcceleration * deltaTime,
+        0,
+        config.maxAngularSpeed
+      );
+      if (!this.active && this.angularVelocity <= config.stopSpeed) {
+        this.angularVelocity = 0;
+      }
+      if ((this.angularVelocity === 0 && this.angularAcceleration < 0) ||
+          (this.angularVelocity === config.maxAngularSpeed && this.angularAcceleration > 0)) {
+        this.angularAcceleration = 0;
+      }
+
+      if (this.angularVelocity < config.minOperatingSpeed && this.active) {
+        this.stallTimer += deltaTime;
+        this.stalled = this.stallTimer >= config.stallTimeout;
+      } else if (this.angularVelocity >= config.minOperatingSpeed || !this.active) {
+        this.stallTimer = 0;
+        this.stalled = false;
+      }
+
+      this.rotationalMomentum = config.inertia * this.angularVelocity;
+      this.rotationPhase += this.angularVelocity * deltaTime;
+      this.rotation = this.rotationPhase % (Math.PI * 2);
+    }
+
+    updateAlignment(drums) {
+      this.totalDrums = drums.length;
+      if (this.totalDrums === 0) {
+        this.alignedDrums = 0;
+        this.alignmentScore = 1;
+        this.alignmentValid = true;
+        return;
+      }
+
+      let totalAlignment = 0;
+      this.alignedDrums = 0;
+      for (const drum of drums) {
+        totalAlignment += drum.alignmentScore;
+        if (drum.isAligned) {
+          this.alignedDrums += 1;
+        }
+      }
+      this.alignmentScore = totalAlignment / this.totalDrums;
+      this.alignmentValid = this.alignedDrums === this.totalDrums;
     }
 
     draw(context, cameraX, player) {
@@ -163,36 +241,50 @@
       context.fill();
 
       context.fillStyle = "rgba(8, 20, 23, 0.82)";
-      context.fillRect(x - 48, this.y - 105, 96, 38);
+      context.fillRect(x - 52, this.y - 111, 104, 55);
       context.fillStyle = "#eef4e9";
       context.font = "600 10px Segoe UI, sans-serif";
       context.textAlign = "center";
-      const stateLabel = this.motionState === "winding"
-        ? "WINDING"
-        : this.motionState === "coasting"
-          ? "SPINNING DOWN"
-          : "STOPPED";
-      context.fillText(stateLabel, x, this.y - 93);
+      const stateLabel = this.motionState === "winding" && !this.minimumSpeedMet
+        ? "WINDING · LOW SPEED"
+        : this.motionState === "winding"
+          ? "WINDING"
+          : this.motionState === "coasting"
+            ? "COASTING"
+            : this.motionState === "low-speed"
+              ? "BELOW MINIMUM"
+              : this.motionState.toUpperCase();
+      context.fillStyle = this.stalled ? palette.ore : "#eef4e9";
+      context.fillText(stateLabel, x, this.y - 99);
 
       context.fillStyle = "#415858";
-      context.fillRect(x - 40, this.y - 87, 80, 6);
+      context.fillRect(x - 40, this.y - 93, 80, 6);
       context.fillStyle = machineColor;
-      context.fillRect(x - 40, this.y - 87, 80 * (this.active ? this.charge : spinRatio), 6);
+      context.fillRect(x - 40, this.y - 93, 80 * spinRatio, 6);
+      context.strokeStyle = "#eef4e9";
+      context.lineWidth = 1;
+      const minimumSpeedX = x - 40 + 80 * config.minOperatingSpeed / config.maxAngularSpeed;
+      context.beginPath();
+      context.moveTo(minimumSpeedX, this.y - 96);
+      context.lineTo(minimumSpeedX, this.y - 84);
+      context.stroke();
       context.fillStyle = "#b7c8bf";
       context.font = "9px Segoe UI, sans-serif";
-      context.fillText(`${Math.round(this.angularVelocity * 60 / (Math.PI * 2))} RPM`, x, this.y - 73);
+      context.fillText(`${this.angularVelocity.toFixed(2)} rad/s · ${Math.round(this.angularVelocity * 60 / (Math.PI * 2))} RPM`, x, this.y - 81);
+      context.fillStyle = this.alignmentValid ? palette.accent : "#d99b6e";
+      context.fillText(`DRUMS ${this.alignedDrums}/${this.totalDrums} · ${Math.round(this.alignmentScore * 100)}%`, x, this.y - 69);
 
       if (player.charging || ((this.canEngage(player) || highlighted) && player.launchCooldown <= 0)) {
         const prompt = player.charging
-          ? "RELEASE TO LAUNCH"
+          ? "A/D ALIGN · RELEASE TO LAUNCH"
           : this.canEngage(player)
             ? "HOLD E OR CLICK"
             : this.selected
               ? "MOVE CLOSER"
               : "CLICK TO SELECT";
         context.fillStyle = this.active ? palette.ore : "#eef4e9";
-        context.font = "600 10px Segoe UI, sans-serif";
-        context.fillText(prompt, x, this.y - 62);
+        context.font = "600 9px Segoe UI, sans-serif";
+        context.fillText(prompt, x, this.y - 56);
       }
     }
   }
