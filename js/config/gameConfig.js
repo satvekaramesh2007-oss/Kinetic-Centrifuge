@@ -48,6 +48,17 @@
       minimumSeparationPower: 0.55,
       minimumCentrifugalForce: 8
     }),
+    wind: Object.freeze({
+      baseStrength: 0.42,
+      gustIntensity: 0.34,
+      gustPeriod: 7.5,
+      directionPeriod: 12,
+      directionTransitionDuration: 2,
+      phaseOffset: 0,
+      environmentalTorque: 2.8,
+      momentumGainScale: 0.5,
+      particleCount: 24
+    }),
     gearTrain: Object.freeze({
       minimumRingSpeed: 0.12,
       gearInertia: 0.5,

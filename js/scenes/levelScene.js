@@ -8,6 +8,7 @@
   const OreManager = Kinetic.require("OreManager");
   const CollectorRing = Kinetic.require("CollectorRing");
   const GearTrain = Kinetic.require("GearTrain");
+  const WindSystem = Kinetic.require("WindSystem");
   const WindMechanics = Kinetic.require("WindMechanics");
   const { world, canvas } = Kinetic.require("config");
   const assets = Kinetic.require("assets");
@@ -32,6 +33,7 @@
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
       this.gearTrain = new GearTrain(this.level.gears, this.rings, this.level.ringLinks);
       this.gears = this.gearTrain.gears;
+      this.windSystem = new WindSystem(this.level.wind);
       this.windMechanics = new WindMechanics(this.eventBus);
       this.solids = [
         ...this.level.platforms,
@@ -52,6 +54,7 @@
         return;
       }
 
+      this.windSystem.update(deltaTime);
       this.windMechanics.update(
         this.player,
         this.centrifuge,
@@ -60,7 +63,11 @@
         (message) => this.state.setStatus(message),
         this.state.cameraX
       );
-      this.centrifuge.update(deltaTime, this.gearTrain.inputLoadTorque);
+      this.centrifuge.update(
+        deltaTime,
+        this.gearTrain.inputLoadTorque,
+        this.windSystem.current
+      );
       if (this.windMechanics.active && this.centrifuge.stalled) {
         this.state.setStatus("Centrifuge stalled — use A/D to align the drums while winding.");
       } else if (this.state.status.startsWith("Centrifuge stalled")) {
@@ -149,6 +156,7 @@
     render(context) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       assets.drawBackground(context, this.state.cameraX, this.state.time, canvas.width, canvas.height);
+      this.windSystem.draw(context, canvas.width, canvas.height);
 
       for (const platform of this.level.platforms) {
         if (platform.x + platform.width >= this.state.cameraX && platform.x <= this.state.cameraX + canvas.width) {
@@ -178,7 +186,8 @@
         canvas.width,
         this.centrifuge,
         this.oreManager,
-        this.gearTrain
+        this.gearTrain,
+        this.windSystem
       );
     }
   }

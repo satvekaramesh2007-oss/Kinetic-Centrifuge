@@ -5,6 +5,13 @@
     name: "Foundry Run",
     worldWidth: 2600,
     start: Object.freeze({ x: 100, y: 430 }),
+    wind: Object.freeze({
+      baseStrength: 0.44,
+      gustIntensity: 0.32,
+      gustPeriod: 7.8,
+      directionPeriod: 12,
+      phaseOffset: 0.6
+    }),
     requiredOres: 2,
     platforms: Object.freeze([
       { x: 0, y: 490, width: 720, height: 80 },

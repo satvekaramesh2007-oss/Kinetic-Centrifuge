@@ -12,9 +12,9 @@
       });
     }
 
-    draw(context, state, player, level, width, centrifuge, oreManager, gearTrain) {
+    draw(context, state, player, level, width, centrifuge, oreManager, gearTrain, windSystem) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 350, 184);
+      context.fillRect(18, 18, 350, 210);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -83,6 +83,18 @@
         context.font = "9px Segoe UI, sans-serif";
         context.fillText(`GEARS ${gearTrain.getReadout()}`, 31, 169);
         context.fillText(`TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`, 31, 181);
+        const wind = windSystem.current;
+        const windDirection = wind.direction > 0 ? "EAST" : "WEST";
+        context.fillStyle = "#b7d8cb";
+        context.fillText(
+          `WIND ${windDirection} ${Math.round(wind.strength * 100)}% · GUST ${Math.round(wind.gust * 100)}%`,
+          31,
+          197
+        );
+        context.fillStyle = "rgba(220, 233, 223, 0.2)";
+        context.fillRect(31, 204, 116, 4);
+        context.fillStyle = "#8cd8c2";
+        context.fillRect(31, 204, 116 * wind.strength, 4);
       }
 
       if (state.won) {

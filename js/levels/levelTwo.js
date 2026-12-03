@@ -5,6 +5,13 @@
     name: "Pressure Works",
     worldWidth: 2900,
     start: Object.freeze({ x: 90, y: 430 }),
+    wind: Object.freeze({
+      baseStrength: 0.34,
+      gustIntensity: 0.46,
+      gustPeriod: 6.4,
+      directionPeriod: 9.5,
+      phaseOffset: 2.1
+    }),
     requiredOres: 2,
     platforms: Object.freeze([
       { x: 0, y: 490, width: 600, height: 80 },

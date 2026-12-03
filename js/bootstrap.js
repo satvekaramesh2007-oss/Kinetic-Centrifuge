@@ -18,6 +18,7 @@
     "CollectorRing",
     "CoupledGear",
     "GearTrain",
+    "WindSystem",
     "WindMechanics",
     "levelOne",
     "levelTwo",
@@ -184,6 +185,30 @@
     return Array.from(ringIds).every(ringReachesGear);
   }
 
+  function isValidWind(levelWind, gameConfig) {
+    if (!levelWind || typeof levelWind !== "object" || Array.isArray(levelWind)) {
+      return false;
+    }
+    const wind = Object.assign({}, gameConfig.wind, levelWind);
+    return Number.isFinite(wind.baseStrength) &&
+      wind.baseStrength >= 0 &&
+      wind.baseStrength <= 1 &&
+      Number.isFinite(wind.gustIntensity) &&
+      wind.gustIntensity >= 0 &&
+      wind.gustIntensity <= 1 &&
+      isPositiveFiniteNumber(wind.gustPeriod) &&
+      isPositiveFiniteNumber(wind.directionPeriod) &&
+      isPositiveFiniteNumber(wind.directionTransitionDuration) &&
+      wind.directionTransitionDuration * 2 < wind.directionPeriod &&
+      Number.isFinite(wind.phaseOffset) &&
+      Number.isFinite(wind.environmentalTorque) &&
+      wind.environmentalTorque >= 0 &&
+      Number.isFinite(wind.momentumGainScale) &&
+      wind.momentumGainScale >= 0 &&
+      Number.isInteger(wind.particleCount) &&
+      wind.particleCount >= 0;
+  }
+
   function isValidLevel(level, canvasWidth, gameConfig) {
     return Boolean(
       level &&
@@ -220,6 +245,7 @@
         ["external", "internal", "belt", "crossed-belt"].includes(link.connectionType)
       ) &&
       isValidGearNetwork(level) &&
+      isValidWind(level.wind, gameConfig) &&
       Number.isInteger(level.requiredOres) &&
       level.requiredOres >= 0 &&
       level.requiredOres <= level.ores.length

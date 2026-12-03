@@ -254,7 +254,7 @@
 
       this.inputLoadTorque = Math.max(
         -config.maximumSourceLoadTorque,
-        Math.min(config.maximumSourceLoadTorque, inputLoadTorque)
+        Math.min(config.maximumSourceLoadTorque, sourceSynchronized ? inputLoadTorque : 0)
       );
       this.isSynchronized = sourceSynchronized &&
         this.gears.every((gear) => gear.isSynchronized) &&

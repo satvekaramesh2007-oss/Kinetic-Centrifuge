@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const { centrifuge: config } = window.KineticCentrifuge.require("config");
+  const { centrifuge: config, wind: windConfig } = window.KineticCentrifuge.require("config");
   const { palette } = window.KineticCentrifuge.require("assets");
 
   function clamp(value, minimum, maximum) {
@@ -24,6 +24,7 @@
       this.angularAcceleration = 0;
       this.rotationalMomentum = 0;
       this.externalLoadTorque = 0;
+      this.environmentalWindTorque = 0;
       this.alignmentTargetPhase = config.alignmentTargetPhase;
       this.alignmentTrim = 0;
       this.alignmentScore = 0;
@@ -76,25 +77,39 @@
       return Math.hypot(x - this.x, y - this.y) <= this.radius + 25;
     }
 
-    update(deltaTime, externalLoadTorque = 0) {
-      if (!Number.isFinite(externalLoadTorque)) {
-        throw new RangeError("Centrifuge load torque must be finite.");
+    update(deltaTime, externalLoadTorque = 0, wind = null) {
+      if (!Number.isFinite(externalLoadTorque) ||
+          (wind !== null &&
+            (!Number.isFinite(wind.strength) ||
+             wind.strength < 0 ||
+             wind.strength > 1 ||
+             (wind.direction !== 1 && wind.direction !== -1)))) {
+        throw new RangeError("Centrifuge update requires a finite load and valid wind state.");
       }
       this.externalLoadTorque = externalLoadTorque;
       const effort = this.active ? clamp(this.inputEffort, 0, 1) : 0;
-      if (this.active) {
-        this.windMomentum = Math.min(
-          config.maxWindMomentum,
-          this.windMomentum + effort * config.windMomentumGain * deltaTime * (0.65 + this.playerMomentum * 0.35)
-        );
-      } else {
-        this.windMomentum = Math.max(0, this.windMomentum - config.windMomentumDecay * deltaTime);
+      const windStrength = wind ? wind.strength : 0;
+      const windDirection = wind ? wind.direction : 1;
+      const signedWindStrength = windStrength * windDirection;
+      const favorableWind = Math.max(0, signedWindStrength);
+      const opposingWind = Math.max(0, -signedWindStrength);
+      const momentumGain = effort * config.windMomentumGain * (0.65 + this.playerMomentum * 0.35) +
+        favorableWind * config.windMomentumGain * windConfig.momentumGainScale;
+      const momentumDecay = config.windMomentumDecay * (1 - favorableWind * 0.75 + opposingWind);
+      this.windMomentum = clamp(
+        this.windMomentum + (momentumGain - momentumDecay) * deltaTime,
+        0,
+        config.maxWindMomentum
+      );
+      this.environmentalWindTorque = signedWindStrength * windConfig.environmentalTorque;
+      if (!this.active) {
         this.charge = Math.max(0, this.charge - config.chargeDecay * deltaTime);
         this.playerMomentum = Math.max(0, this.playerMomentum - config.playerMomentumDecay * deltaTime);
       }
 
       const alignmentEfficiency = 0.1 + this.alignmentScore * 0.9;
-      const driveTorque = effort * (config.driveTorque + this.windMomentum * config.windTorque) * alignmentEfficiency;
+      const driveTorque = effort * (config.driveTorque + this.windMomentum * config.windTorque) *
+        alignmentEfficiency + this.environmentalWindTorque;
       const frictionTorque = this.angularVelocity * config.angularFriction;
       this.angularAcceleration = clamp(
         (driveTorque - frictionTorque - externalLoadTorque) / config.inertia,
