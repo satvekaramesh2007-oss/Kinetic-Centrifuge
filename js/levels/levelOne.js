@@ -23,10 +23,10 @@
       { x: 1605, y: 450, width: 76, height: 40, density: 3 }
     ]),
     ores: Object.freeze([
-      { x: 990, y: 365, value: 1, phase: 0.2 },
-      { x: 1195, y: 295, value: 1, phase: 1.4 },
-      { x: 1515, y: 355, value: 1, phase: 2.2 },
-      { x: 2145, y: 365, value: 1, phase: 0.8 }
+      { id: "foundry-quartz", type: "quartz", density: 1.35, x: 990, y: 365, value: 1, phase: 0.2 },
+      { id: "foundry-copper-a", type: "copper", density: 2.2, x: 1195, y: 295, value: 1, phase: 1.4 },
+      { id: "foundry-iron", type: "iron", density: 2.85, x: 1515, y: 355, value: 1, phase: 2.2 },
+      { id: "foundry-copper-b", type: "copper", density: 2.4, x: 2145, y: 365, value: 1, phase: 0.8 }
     ]),
     rings: Object.freeze([{ x: 2500, y: 451, radius: 43 }]),
     gears: Object.freeze([

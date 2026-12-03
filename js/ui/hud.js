@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  const gameConfig = window.KineticCentrifuge.require("config");
   const { palette } = window.KineticCentrifuge.require("assets");
 
   class HUD {
@@ -11,9 +12,9 @@
       });
     }
 
-    draw(context, state, player, level, width, centrifuge) {
+    draw(context, state, player, level, width, centrifuge, oreManager) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 350, 126);
+      context.fillRect(18, 18, 350, 146);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -26,21 +27,47 @@
       context.font = "12px Segoe UI, sans-serif";
       context.fillText(`SPEED ${Math.round(Math.abs(player.velocity.x))} u/s`, 184, 59);
       context.fillStyle = palette.ore;
-      context.fillText(`ORE ${state.oresCollected}/${state.requiredOres}`, 31, 77);
+      const oreSummary = oreManager.getSummary();
+      context.font = "10px Segoe UI, sans-serif";
+      context.fillText(
+        `ORE ${oreSummary.collected}/${state.requiredOres} · SEP ${oreSummary.separated} · UNSEP ${oreSummary.unseparated}`,
+        31,
+        77
+      );
+      let typeX = 31;
+      for (const [type, info] of Object.entries(gameConfig.oreTypes)) {
+        context.fillStyle = info.color;
+        context.fillText(`${info.symbol} ${oreSummary.byType[type] || 0}`, typeX, 92);
+        typeX += 58;
+      }
+
+      let destinationX = 31;
+      context.fillStyle = "#b7c8bf";
+      context.fillText("ROUTE", destinationX, 107);
+      destinationX += 38;
+      for (const destination of gameConfig.oreDestinations) {
+        context.fillStyle = destination.color;
+        context.fillText(
+          `${destination.symbol} ${oreSummary.byDestination[destination.id] || 0}`,
+          destinationX,
+          107
+        );
+        destinationX += 51;
+      }
 
       if (centrifuge) {
         const rpm = Math.round(centrifuge.angularVelocity * 60 / (Math.PI * 2));
         context.fillStyle = "#b7c8bf";
-        context.font = "11px Segoe UI, sans-serif";
+        context.font = "10px Segoe UI, sans-serif";
         context.fillText(
           `SPIN ${centrifuge.angularVelocity.toFixed(2)} rad/s · ${rpm} RPM · α ${centrifuge.angularAcceleration.toFixed(2)} rad/s²`,
           31,
-          99
+          122
         );
         context.fillText(
           `MOMENTUM ${centrifuge.rotationalMomentum.toFixed(2)} · WIND ${Math.round(centrifuge.windMomentum * 100)}%`,
           31,
-          114
+          137
         );
         context.fillStyle = centrifuge.stalled
           ? palette.ore
@@ -50,7 +77,7 @@
         context.fillText(
           `DRUMS ${centrifuge.alignedDrums}/${centrifuge.totalDrums} ALIGNED · ${Math.round(centrifuge.alignmentScore * 100)}% · ${centrifuge.motionState.toUpperCase()}`,
           31,
-          132
+          152
         );
       }
 

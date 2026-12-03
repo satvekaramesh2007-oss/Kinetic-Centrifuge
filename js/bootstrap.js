@@ -13,6 +13,7 @@
     "Centrifuge",
     "DensityDrum",
     "Ore",
+    "OreManager",
     "CollectorRing",
     "CoupledGear",
     "WindMechanics",
@@ -27,7 +28,25 @@
     return Number.isFinite(value) && value > 0;
   }
 
-  function isValidLevel(level, canvasWidth) {
+  function isValidOre(ore, gameConfig) {
+    const type = ore && gameConfig.oreTypes && gameConfig.oreTypes[ore.type];
+    const density = ore && ore.density === undefined && type ? type.density : ore && ore.density;
+    return Boolean(
+      ore &&
+      type &&
+      Number.isFinite(ore.x) &&
+      Number.isFinite(ore.y) &&
+      Number.isFinite(density) &&
+      density > 0 &&
+      Array.isArray(gameConfig.oreDestinations) &&
+      gameConfig.oreDestinations.some((destination) =>
+        density >= destination.minDensity &&
+        (destination.maxDensity === null || density < destination.maxDensity)
+      )
+    );
+  }
+
+  function isValidLevel(level, canvasWidth, gameConfig) {
     return Boolean(
       level &&
       typeof level.name === "string" &&
@@ -42,6 +61,7 @@
       Array.isArray(level.platforms) &&
       Array.isArray(level.drums) &&
       Array.isArray(level.ores) &&
+      level.ores.every((ore) => isValidOre(ore, gameConfig)) &&
       Array.isArray(level.rings) &&
       Array.isArray(level.gears) &&
       Number.isInteger(level.requiredOres) &&
@@ -124,8 +144,15 @@
           reason: "Canvas width, height, and pixel ratio limit must be positive finite numbers."
         });
       } else {
+        if (!modules.config.oreTypes || !Array.isArray(modules.config.oreDestinations) ||
+            modules.config.oreDestinations.length === 0) {
+          errors.push({
+            component: "config.oreTypes",
+            reason: "Ore types and density destinations must be configured."
+          });
+        }
         for (const levelName of ["levelOne", "levelTwo"]) {
-          if (modules[levelName] && !isValidLevel(modules[levelName], canvasConfig.width)) {
+          if (modules[levelName] && !isValidLevel(modules[levelName], canvasConfig.width, modules.config)) {
             errors.push({
               component: `config.${levelName}`,
               reason: "Level data is incomplete or does not meet the game configuration."

@@ -29,6 +29,13 @@
       this.alignedDrums = 0;
       this.totalDrums = 0;
       this.alignmentValid = false;
+      this.drumReadiness = [];
+      this.lastSeparation = {
+        quality: 0,
+        minimumSpeedMet: false,
+        alignmentValid: false,
+        readyDrumDensities: []
+      };
       this.stallTimer = 0;
       this.stalled = false;
       this.selected = false;
@@ -116,6 +123,11 @@
 
     updateAlignment(drums) {
       this.totalDrums = drums.length;
+      this.drumReadiness = drums.map((drum) => ({
+        density: drum.density,
+        aligned: drum.isAligned,
+        rotating: drum.isRotating
+      }));
       if (this.totalDrums === 0) {
         this.alignedDrums = 0;
         this.alignmentScore = 1;

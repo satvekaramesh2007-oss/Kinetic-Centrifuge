@@ -5,7 +5,7 @@
   const Player = Kinetic.require("Player");
   const Centrifuge = Kinetic.require("Centrifuge");
   const DensityDrum = Kinetic.require("DensityDrum");
-  const Ore = Kinetic.require("Ore");
+  const OreManager = Kinetic.require("OreManager");
   const CollectorRing = Kinetic.require("CollectorRing");
   const CoupledGear = Kinetic.require("CoupledGear");
   const WindMechanics = Kinetic.require("WindMechanics");
@@ -27,7 +27,8 @@
       this.player = new Player(this.level.start);
       this.centrifuge = new Centrifuge(this.level.centrifuge);
       this.drums = this.level.drums.map((drum) => new DensityDrum(drum));
-      this.ores = this.level.ores.map((ore) => new Ore(ore));
+      this.oreManager = new OreManager(this.level, this.eventBus);
+      this.ores = this.oreManager.ores;
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
       this.gears = this.level.gears.map((gear) => new CoupledGear(gear));
       this.windMechanics = new WindMechanics(this.eventBus);
@@ -80,8 +81,19 @@
       );
       this.player.updateAnimation(deltaTime);
 
-      for (const ore of this.ores) {
-        ore.update(this.player, this.collisionManager, this.eventBus, deltaTime, previousPlayerBounds);
+      const newlyClassifiedOres = this.oreManager.update(
+        this.player,
+        this.collisionManager,
+        deltaTime,
+        previousPlayerBounds,
+        this.centrifuge,
+        this.drums
+      );
+      for (const ore of newlyClassifiedOres) {
+        const status = ore.separated
+          ? `${ore.label} separated to the ${ore.destinationLabel.toLowerCase()} bin.`
+          : `${ore.label} classified for the ${ore.destinationLabel.toLowerCase()} bin; stronger aligned spin needed.`;
+        this.state.setStatus(status);
       }
       for (const drum of this.drums) {
         drum.update(deltaTime, this.centrifuge);
@@ -95,6 +107,7 @@
         if (!ring.contains(this.player)) {
           continue;
         }
+        this.oreManager.deliver(ring);
         if (this.state.oresCollected < this.level.requiredOres) {
           this.state.setStatus(`Collector locked — find ${this.level.requiredOres - this.state.oresCollected} more ore.`);
         } else if (!this.completionRequested) {
@@ -146,7 +159,15 @@
         ore.draw(context, this.state.cameraX);
       }
       this.player.draw(context, this.state.cameraX);
-      this.hud.draw(context, this.state, this.player, this.level, canvas.width, this.centrifuge);
+      this.hud.draw(
+        context,
+        this.state,
+        this.player,
+        this.level,
+        canvas.width,
+        this.centrifuge,
+        this.oreManager
+      );
     }
   }
 

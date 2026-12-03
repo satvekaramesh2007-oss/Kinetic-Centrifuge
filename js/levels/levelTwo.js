@@ -27,10 +27,10 @@
       { x: 2300, y: 450, width: 76, height: 40, density: 2 }
     ]),
     ores: Object.freeze([
-      { x: 820, y: 355, value: 1, phase: 0.5 },
-      { x: 1040, y: 280, value: 1, phase: 1.5 },
-      { x: 1385, y: 355, value: 1, phase: 2.5 },
-      { x: 2225, y: 285, value: 1, phase: 0.9 }
+      { id: "pressure-quartz", type: "quartz", density: 1.45, x: 820, y: 355, value: 1, phase: 0.5 },
+      { id: "pressure-copper", type: "copper", density: 2.25, x: 1040, y: 280, value: 1, phase: 1.5 },
+      { id: "pressure-iron-a", type: "iron", density: 2.75, x: 1385, y: 355, value: 1, phase: 2.5 },
+      { id: "pressure-iron-b", type: "iron", density: 2.95, x: 2225, y: 285, value: 1, phase: 0.9 }
     ]),
     rings: Object.freeze([{ x: 2810, y: 451, radius: 43 }]),
     gears: Object.freeze([

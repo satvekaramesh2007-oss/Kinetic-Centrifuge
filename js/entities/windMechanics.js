@@ -99,6 +99,17 @@
         const speedFactorPenalty = centrifuge.minimumSpeedMet ? 1 : 0.6;
         const stallPenalty = centrifuge.stalled ? 0.35 : 1;
         const power = Math.max(0.1, Math.min(1, rawPower * alignmentFactor * speedFactorPenalty * stallPenalty));
+        centrifuge.lastSeparation = {
+          quality: power,
+          rotationalSpeed: centrifuge.angularVelocity,
+          windMomentum: centrifuge.windMomentum,
+          minimumSpeedMet: centrifuge.minimumSpeedMet,
+          alignmentValid: centrifuge.alignmentValid,
+          alignmentScore: centrifuge.alignmentScore,
+          readyDrumDensities: centrifuge.drumReadiness
+            .filter((drum) => drum.aligned && drum.rotating)
+            .map((drum) => drum.density)
+        };
         player.charging = false;
         player.velocity.x = config.launchSpeedX + power * config.launchSpeedXBonus;
         player.velocity.y = -(config.launchSpeedY + power * config.launchSpeedYBonus);

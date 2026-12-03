@@ -44,7 +44,39 @@
       drumRotationThreshold: 0.08,
       stopSpeed: 0.08,
       stallTimeout: 0.8,
-      chargeDecay: 0.8
-    })
+      chargeDecay: 0.8,
+      minimumSeparationPower: 0.55
+    }),
+    oreTypes: Object.freeze({
+      quartz: Object.freeze({
+        label: "Quartz",
+        symbol: "QZ",
+        density: 1.35,
+        color: "#70d9c2",
+        highlight: "#dcfff5",
+        shape: "gem"
+      }),
+      copper: Object.freeze({
+        label: "Copper",
+        symbol: "Cu",
+        density: 2.15,
+        color: "#df8957",
+        highlight: "#ffe0b0",
+        shape: "hex"
+      }),
+      iron: Object.freeze({
+        label: "Iron",
+        symbol: "Fe",
+        density: 2.8,
+        color: "#b1b8cf",
+        highlight: "#f0f3ff",
+        shape: "rough"
+      })
+    }),
+    oreDestinations: Object.freeze([
+      Object.freeze({ id: "light", label: "LIGHT", symbol: "L", minDensity: 0, maxDensity: 1.7, color: "#70d9c2" }),
+      Object.freeze({ id: "medium", label: "MEDIUM", symbol: "M", minDensity: 1.7, maxDensity: 2.5, color: "#df8957" }),
+      Object.freeze({ id: "heavy", label: "HEAVY", symbol: "H", minDensity: 2.5, maxDensity: null, color: "#b1b8cf" })
+    ])
   }));
 })();
