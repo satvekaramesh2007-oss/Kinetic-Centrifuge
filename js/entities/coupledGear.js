@@ -1,9 +1,12 @@
 (() => {
   "use strict";
 
-  const { palette } = window.KineticCentrifuge.require("assets");
+  const Kinetic = window.KineticCentrifuge;
+  const RotationalBody = Kinetic.require("RotationalBody");
+  const { palette } = Kinetic.require("assets");
+  const { gearTrain: config } = Kinetic.require("config");
 
-  class CoupledGear {
+  class CoupledGear extends RotationalBody {
     constructor(options) {
       if (typeof options.id !== "string" || !options.id) {
         throw new Error("Every coupled gear must have an ID.");
@@ -12,19 +15,29 @@
         throw new RangeError(`Gear "${options.id}" must have at least four teeth.`);
       }
 
+      super({
+        inertia: options.inertia || config.gearInertia,
+        friction: config.gearFriction,
+        maximumTorque: config.maximumGearTorque,
+        maximumAngularAcceleration: config.maximumAngularAcceleration,
+        maximumAngularSpeed: config.maximumAngularSpeed,
+        speedTolerance: config.synchronizationSpeedTolerance,
+        phaseTolerance: config.synchronizationPhaseTolerance,
+        couplingStiffness: config.couplingStiffness,
+        phaseStiffness: config.phaseStiffness
+      });
       this.id = options.id;
       this.x = options.x;
       this.y = options.y;
       this.radius = options.radius || 25;
       this.teeth = options.teeth;
-      this.rotation = options.rotation || 0;
-      this.angularVelocity = 0;
       this.direction = options.direction === undefined ? 1 : options.direction;
       this.inputSource = options.inputSource || null;
       this.inputRatio = options.inputRatio === undefined ? 1 : options.inputRatio;
       this.drivenBy = options.drivenBy || null;
       this.ratio = options.ratio === undefined ? null : options.ratio;
       this.connectionType = options.connectionType || "external";
+      this.phaseOffset = options.phaseOffset === undefined ? 0 : options.phaseOffset;
       this.ringConnections = options.ringConnections || [];
       this.collisionBounds = {
         x: this.x - this.radius,
@@ -32,15 +45,6 @@
         width: this.radius * 2,
         height: this.radius * 2
       };
-    }
-
-    get rpm() {
-      return this.angularVelocity * 60 / (Math.PI * 2);
-    }
-
-    update(deltaTime, angularVelocity) {
-      this.angularVelocity = angularVelocity;
-      this.rotation = (this.rotation + angularVelocity * deltaTime) % (Math.PI * 2);
     }
 
     draw(context, cameraX) {

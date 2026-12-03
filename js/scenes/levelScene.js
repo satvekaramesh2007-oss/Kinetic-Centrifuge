@@ -30,7 +30,7 @@
       this.oreManager = new OreManager(this.level, this.eventBus);
       this.ores = this.oreManager.ores;
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
-      this.gearTrain = new GearTrain(this.level.gears, this.rings);
+      this.gearTrain = new GearTrain(this.level.gears, this.rings, this.level.ringLinks);
       this.gears = this.gearTrain.gears;
       this.windMechanics = new WindMechanics(this.eventBus);
       this.solids = [
@@ -60,7 +60,7 @@
         (message) => this.state.setStatus(message),
         this.state.cameraX
       );
-      this.centrifuge.update(deltaTime);
+      this.centrifuge.update(deltaTime, this.gearTrain.inputLoadTorque);
       if (this.windMechanics.active && this.centrifuge.stalled) {
         this.state.setStatus("Centrifuge stalled — use A/D to align the drums while winding.");
       } else if (this.state.status.startsWith("Centrifuge stalled")) {
@@ -101,10 +101,7 @@
         drum.update(deltaTime, this.centrifuge);
       }
       this.centrifuge.updateAlignment(this.drums);
-      this.gearTrain.update(deltaTime, this.centrifuge.angularVelocity);
-      for (const ring of this.rings) {
-        ring.update(deltaTime, this.gearTrain.getRingSpeed(ring.id));
-      }
+      this.gearTrain.update(deltaTime, this.centrifuge);
       for (const result of this.oreManager.updateRoutes(deltaTime, this.rings)) {
         const status = result.accepted
           ? `${result.ore.label} accepted by the ${result.ore.destinationLabel.toLowerCase()} ring (${result.count}/${result.capacity}).`

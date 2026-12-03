@@ -53,10 +53,24 @@
         drivenBy: "foundry-drive",
         connectionType: "external",
         ringConnections: [
-          { ringId: "foundry-light-ring", ratio: 0.6, direction: 1 },
-          { ringId: "foundry-medium-ring", ratio: 0.8, direction: -1 },
-          { ringId: "foundry-heavy-ring", ratio: 1, direction: 1 }
+          { ringId: "foundry-light-ring", ratio: 0.6, direction: 1 }
         ]
+      }
+    ]),
+    ringLinks: Object.freeze([
+      {
+        sourceRingId: "foundry-light-ring",
+        ringId: "foundry-medium-ring",
+        ratio: 1.1,
+        connectionType: "external",
+        direction: 1
+      },
+      {
+        sourceRingId: "foundry-medium-ring",
+        ringId: "foundry-heavy-ring",
+        ratio: 0.9,
+        connectionType: "external",
+        direction: 1
       }
     ])
   }));

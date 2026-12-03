@@ -66,10 +66,24 @@
         drivenBy: "pressure-idler",
         connectionType: "belt",
         ringConnections: [
-          { ringId: "pressure-light-ring", ratio: 0.7, direction: 1 },
-          { ringId: "pressure-medium-ring", ratio: 0.9, direction: -1 },
-          { ringId: "pressure-heavy-ring", ratio: 1.1, direction: 1 }
+          { ringId: "pressure-light-ring", ratio: 0.7, direction: 1 }
         ]
+      }
+    ]),
+    ringLinks: Object.freeze([
+      {
+        sourceRingId: "pressure-light-ring",
+        ringId: "pressure-medium-ring",
+        ratio: 0.8,
+        connectionType: "belt",
+        direction: 1
+      },
+      {
+        sourceRingId: "pressure-medium-ring",
+        ringId: "pressure-heavy-ring",
+        ratio: 1.25,
+        connectionType: "crossed-belt",
+        direction: 1
       }
     ])
   }));

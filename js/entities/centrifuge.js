@@ -23,6 +23,7 @@
       this.angularVelocity = 0;
       this.angularAcceleration = 0;
       this.rotationalMomentum = 0;
+      this.externalLoadTorque = 0;
       this.alignmentTargetPhase = config.alignmentTargetPhase;
       this.alignmentTrim = 0;
       this.alignmentScore = 0;
@@ -75,7 +76,11 @@
       return Math.hypot(x - this.x, y - this.y) <= this.radius + 25;
     }
 
-    update(deltaTime) {
+    update(deltaTime, externalLoadTorque = 0) {
+      if (!Number.isFinite(externalLoadTorque)) {
+        throw new RangeError("Centrifuge load torque must be finite.");
+      }
+      this.externalLoadTorque = externalLoadTorque;
       const effort = this.active ? clamp(this.inputEffort, 0, 1) : 0;
       if (this.active) {
         this.windMomentum = Math.min(
@@ -92,7 +97,7 @@
       const driveTorque = effort * (config.driveTorque + this.windMomentum * config.windTorque) * alignmentEfficiency;
       const frictionTorque = this.angularVelocity * config.angularFriction;
       this.angularAcceleration = clamp(
-        (driveTorque - frictionTorque) / config.inertia,
+        (driveTorque - frictionTorque - externalLoadTorque) / config.inertia,
         -config.maxAngularAcceleration,
         config.maxAngularAcceleration
       );

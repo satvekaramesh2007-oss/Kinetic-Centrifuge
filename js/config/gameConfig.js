@@ -48,7 +48,22 @@
       minimumSeparationPower: 0.55,
       minimumCentrifugalForce: 8
     }),
-    gearTrain: Object.freeze({ minimumRingSpeed: 0.12 }),
+    gearTrain: Object.freeze({
+      minimumRingSpeed: 0.12,
+      gearInertia: 0.5,
+      ringInertia: 1,
+      gearFriction: 0.18,
+      ringFriction: 0.12,
+      maximumGearTorque: 42,
+      maximumRingTorque: 48,
+      maximumSourceLoadTorque: 4.2,
+      maximumAngularAcceleration: 20,
+      maximumAngularSpeed: 12,
+      synchronizationSpeedTolerance: 0.35,
+      synchronizationPhaseTolerance: 0.35,
+      couplingStiffness: 30,
+      phaseStiffness: 1.8
+    }),
     oreTypes: Object.freeze({
       quartz: Object.freeze({
         label: "Quartz",

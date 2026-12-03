@@ -1,9 +1,11 @@
 (() => {
   "use strict";
 
-  const gameConfig = window.KineticCentrifuge.require("config");
+  const Kinetic = window.KineticCentrifuge;
+  const gameConfig = Kinetic.require("config");
+  const RotationalBody = Kinetic.require("RotationalBody");
 
-  class CollectorRing {
+  class CollectorRing extends RotationalBody {
     constructor(options) {
       const destination = gameConfig.oreDestinations.find((item) => item.id === options.destinationId);
       if (!destination) {
@@ -13,6 +15,18 @@
         throw new RangeError(`Collector ring "${options.id}" must have a positive integer capacity.`);
       }
 
+      const gearConfig = gameConfig.gearTrain;
+      super({
+        inertia: options.inertia || gearConfig.ringInertia,
+        friction: gearConfig.ringFriction,
+        maximumTorque: gearConfig.maximumRingTorque,
+        maximumAngularAcceleration: gearConfig.maximumAngularAcceleration,
+        maximumAngularSpeed: gearConfig.maximumAngularSpeed,
+        speedTolerance: gearConfig.synchronizationSpeedTolerance,
+        phaseTolerance: gearConfig.synchronizationPhaseTolerance,
+        couplingStiffness: gearConfig.couplingStiffness,
+        phaseStiffness: gearConfig.phaseStiffness
+      });
       this.id = options.id;
       this.destinationId = destination.id;
       this.destinationLabel = destination.label;
@@ -21,12 +35,11 @@
       this.y = options.y;
       this.radius = options.radius || 42;
       this.capacity = options.capacity;
-      this.phase = 0;
-      this.angularVelocity = 0;
       this.count = 0;
       this.receivedOreIds = new Set();
       this.feedback = null;
       this.feedbackTimer = 0;
+      this.networkSynchronized = false;
     }
 
     receive(ore) {
@@ -41,6 +54,12 @@
         reason = "capacity";
       } else if (Math.abs(this.angularVelocity) < gameConfig.gearTrain.minimumRingSpeed) {
         reason = "unpowered";
+      } else if (!this.sourceSynchronized) {
+        reason = "unsynchronized";
+      } else if (!this.isSynchronized) {
+        reason = "misaligned";
+      } else if (!this.networkSynchronized) {
+        reason = "unsynchronized";
       }
 
       this.feedback = reason;
@@ -91,9 +110,8 @@
       return Math.hypot(centerX - this.x, centerY - this.y) < this.radius;
     }
 
-    update(deltaTime, angularVelocity) {
-      this.angularVelocity = angularVelocity;
-      this.phase = (this.phase + angularVelocity * deltaTime) % (Math.PI * 2);
+    update(deltaTime, target, sourceSynchronized, driveStrength) {
+      super.update(deltaTime, target, sourceSynchronized, driveStrength);
       this.feedbackTimer = Math.max(0, this.feedbackTimer - deltaTime);
       if (this.feedbackTimer === 0) {
         this.feedback = null;
@@ -107,10 +125,12 @@
         ? "#ff655c"
         : this.feedback === "accepted"
           ? "#f5e1a4"
-          : this.destinationColor;
+          : this.networkSynchronized && this.isSynchronized
+            ? "#70d9c2"
+            : this.destinationColor;
       context.save();
       context.translate(x, this.y);
-      context.rotate(this.phase);
+      context.rotate(this.rotation);
       context.strokeStyle = `${this.destinationColor}88`;
       context.lineWidth = 7;
       context.beginPath();
@@ -144,7 +164,15 @@
                   ? "NO SEPARATION"
                     : this.feedback === "unpowered"
                       ? "NO GEAR POWER"
-                  : "",
+                      : this.feedback === "unsynchronized"
+                        ? "GEARS UNSYNCED"
+                        : this.feedback === "misaligned"
+                          ? "RING MISALIGNED"
+                          : this.networkSynchronized && this.isSynchronized
+                            ? "SYNCHRONIZED"
+                            : Math.abs(this.angularVelocity) > 0.05
+                              ? "ALIGNING"
+                              : "IDLE",
         x,
         this.y - this.radius - 7
       );

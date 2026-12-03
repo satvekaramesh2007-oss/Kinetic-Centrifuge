@@ -14,7 +14,7 @@
 
     draw(context, state, player, level, width, centrifuge, oreManager, gearTrain) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 350, 164);
+      context.fillRect(18, 18, 350, 184);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -82,6 +82,7 @@
         context.fillStyle = "#a9bfbd";
         context.font = "9px Segoe UI, sans-serif";
         context.fillText(`GEARS ${gearTrain.getReadout()}`, 31, 169);
+        context.fillText(`TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`, 31, 181);
       }
 
       if (state.won) {

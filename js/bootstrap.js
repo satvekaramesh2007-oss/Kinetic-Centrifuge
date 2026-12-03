@@ -9,6 +9,7 @@
     "InputManager",
     "CollisionManager",
     "PhysicsSystem",
+    "RotationalBody",
     "Player",
     "Centrifuge",
     "DensityDrum",
@@ -74,6 +75,7 @@
       Number.isInteger(gear.teeth) &&
       gear.teeth >= 4 &&
       (gear.direction === undefined || gear.direction === 1 || gear.direction === -1) &&
+      (gear.phaseOffset === undefined || Number.isFinite(gear.phaseOffset)) &&
       Array.isArray(ringConnections) &&
       ringConnections.every((connection) =>
         connection &&
@@ -112,13 +114,28 @@
         ringDrivers.add(connection.ringId);
       }
     }
+    for (const link of level.ringLinks || []) {
+      if (ringDrivers.has(link.ringId)) {
+        return false;
+      }
+      ringDrivers.add(link.ringId);
+    }
     if (ringDrivers.size !== ringIds.size) {
       return false;
     }
 
+    const ringDriverById = new Map();
+    for (const gear of level.gears) {
+      for (const connection of gear.ringConnections || []) {
+        ringDriverById.set(connection.ringId, null);
+      }
+    }
+    for (const link of level.ringLinks || []) {
+      ringDriverById.set(link.ringId, link.sourceRingId);
+    }
     const visited = new Set();
     const visiting = new Set();
-    function reachesCentrifuge(gear) {
+    function reachesGear(gear) {
       if (visited.has(gear.id)) {
         return true;
       }
@@ -132,7 +149,7 @@
         }
       } else {
         const parent = level.gears.find((candidate) => candidate.id === gear.drivenBy);
-        if (!parent || !reachesCentrifuge(parent)) {
+        if (!parent || !reachesGear(parent)) {
           return false;
         }
       }
@@ -141,8 +158,30 @@
       return true;
     }
 
-    return level.gears.some((gear) => gear.inputSource === "centrifuge") &&
-      level.gears.every(reachesCentrifuge);
+    if (!level.gears.some((gear) => gear.inputSource === "centrifuge") ||
+        !level.gears.every(reachesGear)) {
+      return false;
+    }
+
+    const visitedRings = new Set();
+    const visitingRings = new Set();
+    function ringReachesGear(ringId) {
+      if (visitedRings.has(ringId)) {
+        return true;
+      }
+      if (visitingRings.has(ringId)) {
+        return false;
+      }
+      visitingRings.add(ringId);
+      const sourceRingId = ringDriverById.get(ringId);
+      if (sourceRingId && !ringReachesGear(sourceRingId)) {
+        return false;
+      }
+      visitingRings.delete(ringId);
+      visitedRings.add(ringId);
+      return true;
+    }
+    return Array.from(ringIds).every(ringReachesGear);
   }
 
   function isValidLevel(level, canvasWidth, gameConfig) {
@@ -168,6 +207,17 @@
       Array.isArray(gameConfig.oreDestinations) &&
       gameConfig.oreDestinations.every((destination) =>
         level.rings.some((ring) => ring.destinationId === destination.id)
+      ) &&
+      Array.isArray(level.ringLinks) &&
+      level.ringLinks.every((link) =>
+        link &&
+        level.rings.some((ring) => ring.id === link.sourceRingId) &&
+        level.rings.some((ring) => ring.id === link.ringId) &&
+        link.sourceRingId !== link.ringId &&
+        isPositiveFiniteNumber(link.ratio) &&
+        (link.direction === 1 || link.direction === -1) &&
+        (link.phaseOffset === undefined || Number.isFinite(link.phaseOffset)) &&
+        ["external", "internal", "belt", "crossed-belt"].includes(link.connectionType)
       ) &&
       isValidGearNetwork(level) &&
       Number.isInteger(level.requiredOres) &&
@@ -265,10 +315,23 @@
           });
         }
         if (!modules.config.gearTrain ||
-            !isPositiveFiniteNumber(modules.config.gearTrain.minimumRingSpeed)) {
+            !isPositiveFiniteNumber(modules.config.gearTrain.minimumRingSpeed) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.gearInertia) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.ringInertia) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.gearFriction) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.ringFriction) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.maximumGearTorque) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.maximumRingTorque) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.maximumSourceLoadTorque) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.maximumAngularAcceleration) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.maximumAngularSpeed) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.synchronizationSpeedTolerance) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.synchronizationPhaseTolerance) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.couplingStiffness) ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.phaseStiffness)) {
           errors.push({
-            component: "config.gearTrain.minimumRingSpeed",
-            reason: "Minimum collector ring speed must be a positive finite number."
+            component: "config.gearTrain",
+            reason: "Gear train inertia, torque, speed, and synchronization values must be positive finite numbers."
           });
         }
         for (const levelName of ["levelOne", "levelTwo"]) {
