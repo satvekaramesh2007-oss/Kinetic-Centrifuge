@@ -12,7 +12,7 @@
       });
     }
 
-    draw(context, state, player, level, width, centrifuge, oreManager, gearTrain, windSystem) {
+    draw(context, state, player, level, width, centrifuge, oreManager, gearTrain, windSystem, tutorialGuide) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
       context.fillRect(18, 18, 350, 216);
       context.textAlign = "left";
@@ -95,8 +95,10 @@
         context.fillRect(31, 204, 116, 4);
         context.fillStyle = "#8cd8c2";
         context.fillRect(31, 204, 116 * wind.strength, 4);
-        const lullMessage = centrifuge.stalled
-          ? "STALLED · HOLD E; USE A/D TO ALIGN"
+        const lullMessage = !wind.lullsEnabled
+          ? "LULLS UNLOCK AFTER DRUM ALIGNMENT"
+          : centrifuge.stalled
+            ? "STALLED · HOLD E; USE A/D TO ALIGN"
           : wind.lullActive
             ? `WIND LULL ${wind.lullSecondsRemaining.toFixed(1)}s · HOLD E, ALIGN A/D`
             : wind.lullWarning
@@ -108,6 +110,15 @@
             ? "#ffd78a"
             : "#91a89f";
         context.fillText(lullMessage, 31, 220);
+      }
+
+      if (tutorialGuide && !tutorialGuide.completed) {
+        context.fillStyle = "#ffd78a";
+        context.fillText(
+          `TUTORIAL STEP ${tutorialGuide.stepIndex + 1}/5`,
+          width - 150,
+          39
+        );
       }
 
       if (state.won) {

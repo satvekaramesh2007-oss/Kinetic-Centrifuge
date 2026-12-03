@@ -10,6 +10,7 @@
   const GearTrain = Kinetic.require("GearTrain");
   const WindSystem = Kinetic.require("WindSystem");
   const WindMechanics = Kinetic.require("WindMechanics");
+  const TutorialGuide = Kinetic.require("TutorialGuide");
   const { world, canvas } = Kinetic.require("config");
   const assets = Kinetic.require("assets");
 
@@ -34,6 +35,12 @@
       this.gearTrain = new GearTrain(this.level.gears, this.rings, this.level.ringLinks);
       this.gears = this.gearTrain.gears;
       this.windSystem = new WindSystem(this.level.wind);
+      this.tutorialGuide = this.levelIndex === 0
+        ? new TutorialGuide(this.eventBus, this.level.requiredOres)
+        : null;
+      if (this.tutorialGuide) {
+        this.windSystem.setLullsEnabled(false);
+      }
       this.windMechanics = new WindMechanics(this.eventBus);
       this.solids = [
         ...this.level.platforms,
@@ -51,6 +58,9 @@
         return;
       }
       if (this.state.won) {
+        return;
+      }
+      if (this.state.levelComplete) {
         return;
       }
 
@@ -115,6 +125,20 @@
           : `${result.ore.label} rejected: ${result.reason.replace("-", " ")} at the ${result.ring.destinationLabel.toLowerCase()} ring.`;
         this.state.setStatus(status);
       }
+      if (this.tutorialGuide) {
+        const lullsWereEnabled = this.tutorialGuide.lullsEnabled;
+        this.tutorialGuide.update({
+          centrifuge: this.centrifuge,
+          windMechanics: this.windMechanics,
+          oreSummary: this.oreManager.getSummary(),
+          collectedOres: this.state.oresCollected,
+          remainingOres: this.ores.filter((ore) => ore.state === "uncollected").length,
+          deltaTime
+        });
+        if (lullsWereEnabled !== this.tutorialGuide.lullsEnabled) {
+          this.windSystem.setLullsEnabled(this.tutorialGuide.lullsEnabled);
+        }
+      }
       for (const ring of this.rings) {
         if (!ring.contains(this.player)) {
           continue;
@@ -128,6 +152,9 @@
           );
         } else if (!this.completionRequested) {
           this.completionRequested = true;
+          if (this.tutorialGuide) {
+            this.tutorialGuide.complete();
+          }
           this.onComplete(this.levelIndex);
           return;
         }
@@ -178,6 +205,7 @@
         ore.draw(context, this.state.cameraX);
       }
       this.player.draw(context, this.state.cameraX);
+      this.drawTutorialHighlights(context);
       this.hud.draw(
         context,
         this.state,
@@ -187,8 +215,48 @@
         this.centrifuge,
         this.oreManager,
         this.gearTrain,
-        this.windSystem
+        this.windSystem,
+        this.tutorialGuide
       );
+    }
+
+    drawTutorialHighlights(context) {
+      if (!this.tutorialGuide) {
+        return;
+      }
+      const pulse = 0.55 + Math.sin(this.state.time * 4) * 0.2;
+      for (const target of this.tutorialGuide.getHighlights(this)) {
+        const { entity, kind } = target;
+        let x = entity.x - this.state.cameraX;
+        let y = entity.y;
+        let radius = 30;
+        if (kind === "crank") {
+          radius = entity.radius + 29;
+        } else if (kind === "drum") {
+          x += entity.width / 2;
+          y += entity.height / 2;
+          radius = Math.max(entity.width, entity.height) / 2 + 12;
+        } else if (kind === "ore") {
+          radius = entity.radius + 13;
+        } else if (kind === "ring") {
+          radius = entity.radius + 12;
+        }
+
+        context.save();
+        context.globalAlpha = pulse;
+        context.strokeStyle = "#ffd78a";
+        context.lineWidth = 3;
+        context.setLineDash([7, 5]);
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.stroke();
+        context.setLineDash([]);
+        context.font = "700 9px Segoe UI, sans-serif";
+        context.textAlign = "center";
+        context.fillStyle = "#fff0c8";
+        context.fillText(target.label, x, y - radius - 7);
+        context.restore();
+      }
     }
   }
 

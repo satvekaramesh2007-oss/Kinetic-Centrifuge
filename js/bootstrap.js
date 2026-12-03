@@ -20,6 +20,7 @@
     "GearTrain",
     "WindSystem",
     "WindMechanics",
+    "TutorialGuide",
     "levelOne",
     "levelTwo",
     "HUD",
@@ -288,6 +289,18 @@
     const errors = [];
     const canvas = document.getElementById("game-canvas");
     const statusElement = document.getElementById("game-status");
+    const tutorialElements = {
+      panel: document.getElementById("tutorial-guide"),
+      title: document.getElementById("tutorial-step-title"),
+      instruction: document.getElementById("tutorial-step-instruction")
+    };
+    const completionElements = {
+      panel: document.getElementById("completion-overlay"),
+      title: document.getElementById("completion-title"),
+      message: document.getElementById("completion-message"),
+      continueButton: document.getElementById("continue-level"),
+      restartButton: document.getElementById("restart-level")
+    };
     const modules = Object.create(null);
     let context = null;
     let contextCreationFailed = false;
@@ -310,6 +323,20 @@
 
     if (!statusElement) {
       errors.push({ component: "#game-status", reason: "Status element was not found in the document." });
+    }
+    for (const [name, element] of Object.entries({
+      "#tutorial-guide": tutorialElements.panel,
+      "#tutorial-step-title": tutorialElements.title,
+      "#tutorial-step-instruction": tutorialElements.instruction,
+      "#completion-overlay": completionElements.panel,
+      "#completion-title": completionElements.title,
+      "#completion-message": completionElements.message,
+      "#continue-level": completionElements.continueButton,
+      "#restart-level": completionElements.restartButton
+    })) {
+      if (!element) {
+        errors.push({ component: name, reason: "Tutorial interface element was not found in the document." });
+      }
     }
     if (typeof window.requestAnimationFrame !== "function") {
       errors.push({ component: "requestAnimationFrame", reason: "This browser does not support the game loop API." });
@@ -412,7 +439,7 @@
       return null;
     }
 
-    return { canvas, context, statusElement, modules };
+    return { canvas, context, statusElement, tutorialElements, completionElements, modules };
   }
 
   function initializeGame() {
@@ -421,10 +448,18 @@
       return false;
     }
 
-    const { canvas, context, statusElement, modules } = startup;
+    const {
+      canvas,
+      context,
+      statusElement,
+      tutorialElements,
+      completionElements,
+      modules
+    } = startup;
     let input = null;
     let hud = null;
     let resizeCanvas = null;
+    const buttonHandlers = [];
 
     try {
       const canvasConfig = modules.config.canvas;
@@ -438,6 +473,19 @@
       const levels = [modules.levelOne, modules.levelTwo];
 
       eventBus.on("ore:collected", ({ ore }) => state.collectOre(ore));
+      eventBus.on("tutorial:progress", (progress) => {
+        tutorialElements.panel.hidden = false;
+        tutorialElements.title.textContent =
+          `Step ${progress.step}/${progress.total}: ${progress.title}`;
+        tutorialElements.instruction.textContent = progress.instruction;
+      });
+      eventBus.on("tutorial:completed", () => {
+        tutorialElements.panel.hidden = true;
+      });
+      eventBus.on("level:started", () => {
+        tutorialElements.panel.hidden = true;
+        completionElements.panel.hidden = true;
+      });
 
       resizeCanvas = () => {
         const rect = canvas.getBoundingClientRect();
@@ -469,6 +517,17 @@
       }
 
       function completeLevel(index) {
+        if (index === 0) {
+          state.levelComplete = true;
+          state.setStatus("Tutorial complete! Continue to Pressure Works or restart.");
+          completionElements.title.textContent = "Tutorial mastered!";
+          completionElements.message.textContent =
+            `You mastered the crank, aligned the drums, and sorted at least ${state.requiredOres} ores into the correct rings.`;
+          completionElements.continueButton.textContent = `Continue to ${levels[1].name}`;
+          completionElements.panel.hidden = false;
+          completionElements.continueButton.focus();
+          return;
+        }
         if (index + 1 < levels.length) {
           startLevel(index + 1, `${levels[index].name} complete! Next: ${levels[index + 1].name}.`);
           return;
@@ -476,6 +535,21 @@
         state.won = true;
         state.setStatus("All levels cleared! Press R to play again.");
       }
+
+      const handleContinue = () => {
+        startLevel(1);
+        canvas.focus();
+      };
+      const handleRestart = () => {
+        startLevel(0);
+        canvas.focus();
+      };
+      completionElements.continueButton.addEventListener("click", handleContinue);
+      completionElements.restartButton.addEventListener("click", handleRestart);
+      buttonHandlers.push(
+        [completionElements.continueButton, "click", handleContinue],
+        [completionElements.restartButton, "click", handleRestart]
+      );
 
       let previousTime = 0;
       function gameLoop(timestamp) {
@@ -501,6 +575,9 @@
       window.requestAnimationFrame(gameLoop);
       return true;
     } catch (error) {
+      for (const [element, eventName, handler] of buttonHandlers) {
+        element.removeEventListener(eventName, handler);
+      }
       if (resizeCanvas) {
         window.removeEventListener("resize", resizeCanvas);
       }

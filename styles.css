@@ -62,11 +62,117 @@ h1 {
 }
 
 .game-frame {
+  position: relative;
   overflow: hidden;
   border: 1px solid rgba(166, 220, 207, 0.24);
   border-radius: 12px;
   background: #14242d;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+}
+
+.tutorial-guide {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  right: 16px;
+  width: min(320px, calc(100% - 32px));
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 215, 138, 0.64);
+  border-radius: 9px;
+  background: rgba(9, 20, 24, 0.88);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+  pointer-events: none;
+}
+
+.tutorial-guide[hidden],
+.completion-overlay[hidden] {
+  display: none;
+}
+
+.tutorial-kicker {
+  margin: 0 0 5px;
+  color: #ffd78a;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tutorial-instruction {
+  margin: 0;
+  color: #eef4f3;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.completion-overlay {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(6, 15, 19, 0.76);
+}
+
+.completion-card {
+  width: min(100%, 440px);
+  padding: 26px;
+  border: 1px solid rgba(109, 224, 192, 0.52);
+  border-radius: 14px;
+  background: #15252c;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+}
+
+.completion-card h2 {
+  margin: 0 0 10px;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+.completion-card > p:not(.tutorial-kicker):not(.completion-hint) {
+  margin: 0;
+  color: #b7c8bf;
+  line-height: 1.5;
+}
+
+.completion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.completion-actions button {
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.continue-button {
+  background: #6de0c0;
+  color: #102127;
+}
+
+.restart-button {
+  border-color: #54736f !important;
+  background: #1b2b33;
+  color: #e5f3ee;
+}
+
+.completion-actions button:focus-visible {
+  outline: 2px solid #ffd78a;
+  outline-offset: 3px;
+}
+
+.completion-hint {
+  margin: 16px 0 0;
+  color: #91a89f;
+  font-size: 0.75rem;
 }
 
 canvas {

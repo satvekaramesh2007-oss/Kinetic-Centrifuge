@@ -62,11 +62,14 @@
       }
 
       this.time = 0;
+      this.lullTime = 0;
+      this.lullsEnabled = true;
       this.current = {
         strength: 0,
         direction: 1,
         gust: 0,
         lull: 0,
+        lullsEnabled: true,
         lullActive: false,
         lullWarning: false,
         lullStartsIn: this.settings.lullFirstDelay,
@@ -75,11 +78,28 @@
       this.update(0);
     }
 
+    setLullsEnabled(enabled) {
+      if (typeof enabled !== "boolean") {
+        throw new TypeError("Wind-lull availability must be a boolean.");
+      }
+      if (this.lullsEnabled === enabled) {
+        return;
+      }
+      this.lullsEnabled = enabled;
+      if (enabled) {
+        this.lullTime = 0;
+      }
+      this.update(0);
+    }
+
     update(deltaTime) {
       if (!Number.isFinite(deltaTime) || deltaTime < 0) {
         throw new RangeError("Wind update requires a finite, non-negative delta time.");
       }
       this.time += deltaTime;
+      if (this.lullsEnabled) {
+        this.lullTime += deltaTime;
+      }
 
       const directionStep = Math.floor(this.time / this.settings.directionPeriod);
       const directionProgress = (this.time % this.settings.directionPeriod) /
@@ -91,7 +111,9 @@
       ) / this.settings.directionTransitionDuration;
       const transitionStrength = smoothStep(clamp(transitionProgress, 0, 1));
 
-      const timeSinceFirstLull = this.time - this.settings.lullFirstDelay;
+      const timeSinceFirstLull = this.lullsEnabled
+        ? this.lullTime - this.settings.lullFirstDelay
+        : -1;
       const lullCycleTime = timeSinceFirstLull < 0
         ? -1
         : timeSinceFirstLull % this.settings.lullInterval;
@@ -100,7 +122,9 @@
         ? this.settings.lullDuration - lullCycleTime
         : 0;
       const lullStartsIn = timeSinceFirstLull < 0
-        ? this.settings.lullFirstDelay - this.time
+        ? this.lullsEnabled
+          ? this.settings.lullFirstDelay - this.lullTime
+          : 0
         : this.settings.lullInterval - lullCycleTime;
       const lullWarning = !lullActive &&
         lullStartsIn <= this.settings.lullWarningDuration;
@@ -128,6 +152,7 @@
         direction,
         gust: gustStrength,
         lull,
+        lullsEnabled: this.lullsEnabled,
         lullActive,
         lullWarning,
         lullStartsIn: Math.max(0, lullStartsIn),

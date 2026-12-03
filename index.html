@@ -25,6 +25,7 @@
     <script src="js/entities/gearTrain.js" defer></script>
     <script src="js/entities/windSystem.js" defer></script>
     <script src="js/entities/windMechanics.js" defer></script>
+    <script src="js/core/tutorialGuide.js" defer></script>
     <script src="js/levels/levelOne.js" defer></script>
     <script src="js/levels/levelTwo.js" defer></script>
     <script src="js/ui/hud.js" defer></script>
@@ -46,6 +47,22 @@
         <canvas id="game-canvas" tabindex="0" aria-label="Platform game. Use arrow keys or A and D to move, Space to jump, E at the crank, A and D to align drums while winding, or click and hold the crank to launch.">
           Your browser does not support HTML5 Canvas.
         </canvas>
+        <aside class="tutorial-guide" id="tutorial-guide" aria-live="polite" aria-atomic="true" hidden>
+          <p class="tutorial-kicker" id="tutorial-step-title"></p>
+          <p class="tutorial-instruction" id="tutorial-step-instruction"></p>
+        </aside>
+        <div class="completion-overlay" id="completion-overlay" hidden>
+          <section class="completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title">
+            <p class="tutorial-kicker">LEVEL 1 COMPLETE</p>
+            <h2 id="completion-title">Tutorial mastered!</h2>
+            <p id="completion-message">You aligned the drums and delivered the required ore.</p>
+            <div class="completion-actions">
+              <button class="continue-button" id="continue-level" type="button">Continue to Level 2</button>
+              <button class="restart-button" id="restart-level" type="button">Restart tutorial</button>
+            </div>
+            <p class="completion-hint">You can also press R to restart.</p>
+          </section>
+        </div>
       </section>
 
       <footer class="game-footer">

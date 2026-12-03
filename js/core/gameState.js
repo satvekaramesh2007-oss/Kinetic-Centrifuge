@@ -12,6 +12,7 @@
       this.cameraX = 0;
       this.time = 0;
       this.won = false;
+      this.levelComplete = false;
     }
 
     beginLevel(index, level) {
@@ -21,6 +22,7 @@
       this.requiredOres = level.requiredOres;
       this.cameraX = 0;
       this.won = false;
+      this.levelComplete = false;
       this.setStatus(`${level.name}: build momentum and collect ore.`);
       this.eventBus.emit("level:started", { index, name: level.name });
     }
