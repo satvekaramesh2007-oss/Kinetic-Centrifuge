@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101820">
+    <title>Kinetic Centrifuge</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="game-header">
+        <div>
+          <p class="eyebrow">MOMENTUM PLATFORMER</p>
+          <h1>Kinetic Centrifuge</h1>
+        </div>
+        <p class="status" id="game-status" aria-live="polite">Find the crank and build momentum.</p>
+      </header>
+
+      <section class="game-frame" aria-label="Kinetic Centrifuge game">
+        <canvas id="game-canvas" aria-label="Platform game. Use arrow keys or A and D to move, Space to jump, and E at the crank to launch.">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+      </section>
+
+      <footer class="game-footer">
+        <p><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> move <span>·</span> <kbd>Space</kbd> jump <span>·</span> Hold <kbd>E</kbd> at the crank, release to launch <span>·</span> <kbd>R</kbd> restart</p>
+        <p class="game-note">Keep your speed, time your launch, and reach the far platform.</p>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: #101820;
+  color: #eef4f3;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(32, 73, 82, 0.38), transparent 58%),
+    #101820;
+}
+
+.game-shell {
+  width: min(100%, 1120px);
+}
+
+.game-header,
+.game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.game-header {
+  margin: 0 2px 14px;
+}
+
+.eyebrow {
+  margin: 0 0 5px;
+  color: #6de0c0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.19em;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  letter-spacing: -0.045em;
+}
+
+.status {
+  max-width: 44%;
+  margin: 0;
+  color: #a9bfbd;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.game-frame {
+  overflow: hidden;
+  border: 1px solid rgba(166, 220, 207, 0.24);
+  border-radius: 12px;
+  background: #14242d;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  touch-action: none;
+}
+
+.game-footer {
+  align-items: flex-start;
+  margin: 14px 2px 0;
+  color: #a9bfbd;
+  font-size: 0.77rem;
+  line-height: 1.8;
+}
+
+.game-footer p {
+  margin: 0;
+}
+
+.game-footer kbd {
+  display: inline-block;
+  min-width: 1.65em;
+  margin: 0 2px;
+  padding: 0 5px;
+  border: 1px solid #3c555a;
+  border-radius: 4px;
+  background: #1b2b33;
+  color: #e5f3ee;
+  font: inherit;
+  font-size: 0.88em;
+  text-align: center;
+}
+
+.game-footer span {
+  padding: 0 4px;
+  color: #54736f;
+}
+
+.game-note {
+  color: #718b88;
+  text-align: right;
+}
+
+@media (max-width: 700px) {
+  body {
+    padding: 16px 12px;
+  }
+
+  .game-header,
+  .game-footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .status {
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .game-note {
+    text-align: left;
+  }
+}
