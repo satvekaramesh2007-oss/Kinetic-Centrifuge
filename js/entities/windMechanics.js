@@ -19,7 +19,6 @@
         this.cancelledTimer = 1.2;
         player.charging = false;
         centrifuge.active = false;
-        centrifuge.charge = 0;
         setStatus("Centrifuge winding cancelled.");
         this.eventBus.emit("centrifuge:cancelled", centrifuge);
         return;

@@ -26,7 +26,11 @@
       launchSpeedX: 430,
       launchSpeedXBonus: 470,
       launchSpeedY: 470,
-      launchSpeedYBonus: 490
+      launchSpeedYBonus: 490,
+      maxAngularSpeed: 6.5,
+      spinUpAcceleration: 16,
+      spinDownAcceleration: 2.4,
+      chargeDecay: 0.8
     })
   }));
 })();

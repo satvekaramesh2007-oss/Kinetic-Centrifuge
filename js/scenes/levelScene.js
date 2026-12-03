@@ -50,7 +50,6 @@
         return;
       }
 
-      this.centrifuge.update(deltaTime);
       this.windMechanics.update(
         this.player,
         this.centrifuge,
@@ -59,6 +58,7 @@
         (message) => this.state.setStatus(message),
         this.state.cameraX
       );
+      this.centrifuge.update(deltaTime);
       this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);
       const previousPlayerBounds = {
         x: this.player.x,
@@ -78,8 +78,11 @@
       for (const ore of this.ores) {
         ore.update(this.player, this.collisionManager, this.eventBus, deltaTime, previousPlayerBounds);
       }
+      for (const drum of this.drums) {
+        drum.update(deltaTime, this.centrifuge.angularVelocity);
+      }
       for (const gear of this.gears) {
-        gear.update(deltaTime);
+        gear.update(deltaTime, this.centrifuge.angularVelocity);
       }
       for (const ring of this.rings) {
         ring.update(deltaTime);

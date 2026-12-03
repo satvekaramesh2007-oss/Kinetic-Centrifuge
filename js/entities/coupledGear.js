@@ -19,8 +19,8 @@
       };
     }
 
-    update(deltaTime) {
-      this.rotation += deltaTime * this.speed * this.direction;
+    update(deltaTime, driveSpeed = 0) {
+      this.rotation += deltaTime * driveSpeed * this.speed * this.direction;
     }
 
     draw(context, cameraX) {
@@ -37,10 +37,22 @@
       context.beginPath();
       context.arc(0, 0, this.radius - 4, 0, Math.PI * 2);
       context.fill();
+      context.strokeStyle = "rgba(220, 233, 223, 0.55)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.arc(0, 0, this.radius - 8, 0, Math.PI * 2);
+      context.stroke();
       context.fillStyle = "#25383b";
       context.beginPath();
       context.arc(0, 0, 7, 0, Math.PI * 2);
       context.fill();
+      context.fillStyle = palette.accent;
+      for (let bolt = 0; bolt < 4; bolt += 1) {
+        const angle = bolt * Math.PI / 2;
+        context.beginPath();
+        context.arc(Math.cos(angle) * (this.radius - 11), Math.sin(angle) * (this.radius - 11), 2, 0, Math.PI * 2);
+        context.fill();
+      }
       context.restore();
     }
   }
