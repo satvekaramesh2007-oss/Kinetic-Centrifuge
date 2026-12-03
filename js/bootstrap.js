@@ -1,81 +1,257 @@
 (() => {
   "use strict";
 
-  const Kinetic = window.KineticCentrifuge;
-  const { canvas: canvasConfig } = Kinetic.require("config");
-  const canvas = document.getElementById("game-canvas");
-  const statusElement = document.getElementById("game-status");
-  const context = canvas.getContext("2d");
+  const REQUIRED_MODULES = [
+    "config",
+    "assets",
+    "EventBus",
+    "GameState",
+    "InputManager",
+    "CollisionManager",
+    "PhysicsSystem",
+    "Player",
+    "Centrifuge",
+    "DensityDrum",
+    "Ore",
+    "CollectorRing",
+    "CoupledGear",
+    "WindMechanics",
+    "levelOne",
+    "levelTwo",
+    "HUD",
+    "LevelScene",
+    "SceneManager"
+  ];
 
-  if (!context) {
-    statusElement.textContent = "Canvas could not be initialized in this browser.";
-    return;
+  function isPositiveFiniteNumber(value) {
+    return Number.isFinite(value) && value > 0;
   }
 
-  const eventBus = new (Kinetic.require("EventBus"))();
-  const state = new (Kinetic.require("GameState"))(eventBus);
-  const input = new (Kinetic.require("InputManager"))();
-  const collisions = new (Kinetic.require("CollisionManager"))();
-  const physics = new (Kinetic.require("PhysicsSystem"))(collisions);
-  const hud = new (Kinetic.require("HUD"))(statusElement, eventBus);
-  const sceneManager = new (Kinetic.require("SceneManager"))();
-  const levels = [Kinetic.require("levelOne"), Kinetic.require("levelTwo")];
-  const LevelScene = Kinetic.require("LevelScene");
-  eventBus.on("ore:collected", ({ ore }) => state.collectOre(ore));
-  let pixelRatio = 1;
-
-  function resizeCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    pixelRatio = Math.min(window.devicePixelRatio || 1, canvasConfig.pixelRatioLimit);
-    canvas.width = Math.round(rect.width * pixelRatio);
-    canvas.height = Math.round(rect.height * pixelRatio);
-    context.setTransform(canvas.width / canvasConfig.width, 0, 0, canvas.height / canvasConfig.height, 0, 0);
+  function isValidLevel(level, canvasWidth) {
+    return Boolean(
+      level &&
+      typeof level.name === "string" &&
+      isPositiveFiniteNumber(level.worldWidth) &&
+      level.worldWidth >= canvasWidth &&
+      level.start &&
+      Number.isFinite(level.start.x) &&
+      Number.isFinite(level.start.y) &&
+      level.centrifuge &&
+      Number.isFinite(level.centrifuge.x) &&
+      Number.isFinite(level.centrifuge.y) &&
+      Array.isArray(level.platforms) &&
+      Array.isArray(level.drums) &&
+      Array.isArray(level.ores) &&
+      Array.isArray(level.rings) &&
+      Array.isArray(level.gears) &&
+      Number.isInteger(level.requiredOres) &&
+      level.requiredOres >= 0 &&
+      level.requiredOres <= level.ores.length
+    );
   }
 
-  function startLevel(index, restartMessage) {
-    const levelIndex = (index + levels.length) % levels.length;
-    const level = levels[levelIndex];
-    state.beginLevel(levelIndex, level);
-    if (restartMessage) {
-      state.setStatus(restartMessage);
+  function reportFailure(statusElement, message, error) {
+    if (error) {
+      console.error(`[Kinetic Centrifuge] ${message}`, error);
+    } else {
+      console.error(`[Kinetic Centrifuge] ${message}`);
     }
-    sceneManager.setScene(new LevelScene({
-      level,
-      levelIndex,
-      state,
-      eventBus,
-      input,
-      physics,
-      collisionManager: collisions,
-      hud,
-      onRestart: startLevel,
-      onComplete: completeLevel
-    }));
-  }
-
-  function completeLevel(index) {
-    if (index + 1 < levels.length) {
-      startLevel(index + 1, `${levels[index].name} complete! Next: ${levels[index + 1].name}.`);
-      return;
+    if (statusElement) {
+      statusElement.textContent = "Game could not start. See the browser console for details.";
     }
-    state.won = true;
-    state.setStatus("All levels cleared! Press R to play again.");
   }
 
-  window.addEventListener("resize", resizeCanvas);
-  resizeCanvas();
-  startLevel(0);
+  function validateStartup() {
+    const errors = [];
+    const canvas = document.getElementById("game-canvas");
+    const statusElement = document.getElementById("game-status");
+    const modules = Object.create(null);
+    let context = null;
+    let contextCreationFailed = false;
 
-  let previousTime = 0;
-  function gameLoop(timestamp) {
-    const deltaTime = Math.min((timestamp - previousTime) / 1000 || 0, 1 / 30);
-    previousTime = timestamp;
-    state.time += deltaTime;
-    sceneManager.update(deltaTime);
-    sceneManager.render(context);
-    input.endFrame();
-    window.requestAnimationFrame(gameLoop);
+    if (!canvas) {
+      errors.push({ component: "#game-canvas", reason: "Canvas element was not found in the document." });
+    } else if (typeof canvas.getContext !== "function") {
+      errors.push({ component: "#game-canvas", reason: "Element does not provide the Canvas API." });
+    } else {
+      try {
+        context = canvas.getContext("2d");
+      } catch (error) {
+        contextCreationFailed = true;
+        errors.push({ component: "Canvas 2D context", reason: "Could not create the rendering context.", error });
+      }
+      if ((!context || typeof context.setTransform !== "function") && !contextCreationFailed) {
+        errors.push({ component: "Canvas 2D context", reason: "The browser did not provide a 2D rendering context." });
+      }
+    }
+
+    if (!statusElement) {
+      errors.push({ component: "#game-status", reason: "Status element was not found in the document." });
+    }
+    if (typeof window.requestAnimationFrame !== "function") {
+      errors.push({ component: "requestAnimationFrame", reason: "This browser does not support the game loop API." });
+    }
+
+    const registry = window.KineticCentrifuge;
+    if (!registry || typeof registry.require !== "function") {
+      errors.push({ component: "game module registry", reason: "The module registry was not initialized." });
+      for (const name of REQUIRED_MODULES) {
+        errors.push({ component: `game module "${name}"`, reason: "Cannot load it without the module registry." });
+      }
+    } else {
+      for (const name of REQUIRED_MODULES) {
+        try {
+          const module = registry.require(name);
+          if (module === undefined || module === null) {
+            errors.push({ component: `game module "${name}"`, reason: "The module was registered without an implementation." });
+          } else {
+            modules[name] = module;
+          }
+        } catch (error) {
+          errors.push({ component: `game module "${name}"`, reason: "The module is missing or failed to load.", error });
+        }
+      }
+    }
+
+    if (modules.config) {
+      const canvasConfig = modules.config.canvas;
+      if (!canvasConfig ||
+          !isPositiveFiniteNumber(canvasConfig.width) ||
+          !isPositiveFiniteNumber(canvasConfig.height) ||
+          !isPositiveFiniteNumber(canvasConfig.pixelRatioLimit)) {
+        errors.push({
+          component: "config.canvas",
+          reason: "Canvas width, height, and pixel ratio limit must be positive finite numbers."
+        });
+      } else {
+        for (const levelName of ["levelOne", "levelTwo"]) {
+          if (modules[levelName] && !isValidLevel(modules[levelName], canvasConfig.width)) {
+            errors.push({
+              component: `config.${levelName}`,
+              reason: "Level data is incomplete or does not meet the game configuration."
+            });
+          }
+        }
+      }
+    }
+
+    if (errors.length > 0) {
+      console.error("[Kinetic Centrifuge] Startup validation failed; the game loop was not started.");
+      for (const error of errors) {
+        if (error.error) {
+          console.error(`[Kinetic Centrifuge] ${error.component}: ${error.reason}`, error.error);
+        } else {
+          console.error(`[Kinetic Centrifuge] ${error.component}: ${error.reason}`);
+        }
+      }
+      if (statusElement) {
+        statusElement.textContent = "Game could not start. See the browser console for details.";
+      }
+      return null;
+    }
+
+    return { canvas, context, statusElement, modules };
   }
 
-  window.requestAnimationFrame(gameLoop);
+  function initializeGame() {
+    const startup = validateStartup();
+    if (!startup) {
+      return false;
+    }
+
+    const { canvas, context, statusElement, modules } = startup;
+    let input = null;
+    let hud = null;
+    let resizeCanvas = null;
+
+    try {
+      const canvasConfig = modules.config.canvas;
+      const eventBus = new modules.EventBus();
+      const state = new modules.GameState(eventBus);
+      input = new modules.InputManager();
+      const collisions = new modules.CollisionManager();
+      const physics = new modules.PhysicsSystem(collisions);
+      hud = new modules.HUD(statusElement, eventBus);
+      const sceneManager = new modules.SceneManager();
+      const levels = [modules.levelOne, modules.levelTwo];
+
+      eventBus.on("ore:collected", ({ ore }) => state.collectOre(ore));
+
+      resizeCanvas = () => {
+        const rect = canvas.getBoundingClientRect();
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, canvasConfig.pixelRatioLimit);
+        canvas.width = Math.round(rect.width * pixelRatio);
+        canvas.height = Math.round(rect.height * pixelRatio);
+        context.setTransform(canvas.width / canvasConfig.width, 0, 0, canvas.height / canvasConfig.height, 0, 0);
+      };
+
+      function startLevel(index, restartMessage) {
+        const levelIndex = (index + levels.length) % levels.length;
+        const level = levels[levelIndex];
+        state.beginLevel(levelIndex, level);
+        if (restartMessage) {
+          state.setStatus(restartMessage);
+        }
+        sceneManager.setScene(new modules.LevelScene({
+          level,
+          levelIndex,
+          state,
+          eventBus,
+          input,
+          physics,
+          collisionManager: collisions,
+          hud,
+          onRestart: startLevel,
+          onComplete: completeLevel
+        }));
+      }
+
+      function completeLevel(index) {
+        if (index + 1 < levels.length) {
+          startLevel(index + 1, `${levels[index].name} complete! Next: ${levels[index + 1].name}.`);
+          return;
+        }
+        state.won = true;
+        state.setStatus("All levels cleared! Press R to play again.");
+      }
+
+      let previousTime = 0;
+      function gameLoop(timestamp) {
+        const deltaTime = Math.min((timestamp - previousTime) / 1000 || 0, 1 / 30);
+        previousTime = timestamp;
+        state.time += deltaTime;
+        sceneManager.update(deltaTime);
+        sceneManager.render(context);
+        input.endFrame();
+        window.requestAnimationFrame(gameLoop);
+      }
+
+      resizeCanvas();
+      startLevel(0);
+      if (!sceneManager.activeScene ||
+          typeof sceneManager.activeScene.update !== "function" ||
+          typeof sceneManager.activeScene.render !== "function") {
+        throw new Error("The initial level scene was not created correctly.");
+      }
+      sceneManager.update(0);
+      sceneManager.render(context);
+      window.addEventListener("resize", resizeCanvas);
+      window.requestAnimationFrame(gameLoop);
+      return true;
+    } catch (error) {
+      if (resizeCanvas) {
+        window.removeEventListener("resize", resizeCanvas);
+      }
+      if (input) {
+        input.destroy();
+      }
+      if (hud) {
+        hud.destroy();
+      }
+      reportFailure(statusElement, "Game initialization failed; the game loop was not started.", error);
+      return false;
+    }
+  }
+
+  initializeGame();
 })();
