@@ -14,6 +14,7 @@
       this.rotation = 0;
       this.selected = false;
       this.hovered = false;
+      this.collisionBounds = { x: this.x - 52, y: this.y + 20, width: 104, height: 30 };
     }
 
     canEngage(player) {

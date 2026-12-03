@@ -11,6 +11,7 @@
       groundFriction: 1500,
       airFriction: 260,
       maxSpeed: 430,
+      maxFallSpeed: 1200,
       jumpVelocity: -690
     }),
     player: Object.freeze({ width: 28, height: 48 }),

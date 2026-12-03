@@ -31,7 +31,12 @@
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
       this.gears = this.level.gears.map((gear) => new CoupledGear(gear));
       this.windMechanics = new WindMechanics(this.eventBus);
-      this.solids = [...this.level.platforms, ...this.drums.map((drum) => drum.bounds)];
+      this.solids = [
+        ...this.level.platforms,
+        ...this.drums.map((drum) => drum.bounds),
+        this.centrifuge.collisionBounds,
+        ...this.gears.map((gear) => gear.collisionBounds)
+      ];
       this.completionRequested = false;
       this.fallRequested = false;
     }
@@ -55,6 +60,12 @@
         this.state.cameraX
       );
       this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);
+      const previousPlayerBounds = {
+        x: this.player.x,
+        y: this.player.y,
+        width: this.player.width,
+        height: this.player.height
+      };
       this.physics.update(
         this.player,
         this.input,
@@ -65,7 +76,7 @@
       this.player.updateAnimation(deltaTime);
 
       for (const ore of this.ores) {
-        ore.update(this.player, this.collisionManager, this.eventBus, deltaTime);
+        ore.update(this.player, this.collisionManager, this.eventBus, deltaTime, previousPlayerBounds);
       }
       for (const gear of this.gears) {
         gear.update(deltaTime);

@@ -34,11 +34,18 @@
       }
 
       player.velocity.x = Math.max(-config.maxSpeed, Math.min(config.maxSpeed, player.velocity.x));
-      player.velocity.y += config.gravity * deltaTime;
+      player.velocity.y = Math.min(config.maxFallSpeed, player.velocity.y + config.gravity * deltaTime);
       player.grounded = false;
       const collisions = this.collisionManager.move(player, player.velocity, solids, deltaTime);
       player.grounded = collisions.grounded;
-      player.x = Math.max(0, Math.min(worldWidth - player.width, player.x));
+      const maxX = Math.max(0, worldWidth - player.width);
+      if (player.x < 0) {
+        player.x = 0;
+        player.velocity.x = Math.max(0, player.velocity.x);
+      } else if (player.x > maxX) {
+        player.x = maxX;
+        player.velocity.x = Math.min(0, player.velocity.x);
+      }
     }
   }
 

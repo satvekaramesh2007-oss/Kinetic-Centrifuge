@@ -11,6 +11,12 @@
       this.rotation = options.rotation || 0;
       this.direction = options.direction || 1;
       this.speed = options.speed || 0.8;
+      this.collisionBounds = {
+        x: this.x - this.radius,
+        y: this.y - this.radius,
+        width: this.radius * 2,
+        height: this.radius * 2
+      };
     }
 
     update(deltaTime) {

@@ -13,7 +13,7 @@
       this.phase = options.phase || 0;
     }
 
-    update(player, collisionManager, eventBus, deltaTime) {
+    update(player, collisionManager, eventBus, deltaTime, previousBounds) {
       if (this.collected) {
         return;
       }
@@ -24,7 +24,9 @@
         width: this.radius * 2,
         height: this.radius * 2
       };
-      if (collisionManager.overlaps(player, bounds)) {
+      const collected = collisionManager.overlaps(player, bounds) ||
+        (previousBounds && collisionManager.sweptOverlaps(previousBounds, player, bounds));
+      if (collected) {
         this.collected = true;
         eventBus.emit("ore:collected", { ore: this, value: this.value });
       }
