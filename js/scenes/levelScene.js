@@ -290,7 +290,8 @@
         this.windSystem,
         this.tutorialGuide,
         this.visitedLaneTargets,
-        this.challengeTimeRemaining
+        this.challengeTimeRemaining,
+        this.rings
       );
       if (this.challengeFailed) {
         this.drawChallengeFailure(context);

@@ -390,10 +390,43 @@
     };
     const completionElements = {
       panel: document.getElementById("completion-overlay"),
+      kicker: document.getElementById("completion-kicker"),
       title: document.getElementById("completion-title"),
       message: document.getElementById("completion-message"),
+      hint: document.getElementById("completion-hint"),
       continueButton: document.getElementById("continue-level"),
-      restartButton: document.getElementById("restart-level")
+      restartButton: document.getElementById("restart-level"),
+      menuButton: document.getElementById("completion-menu")
+    };
+    const navigationElements = {
+      overlay: document.getElementById("navigation-overlay"),
+      gameShell: document.querySelector(".game-shell"),
+      mainMenu: document.getElementById("main-menu-screen"),
+      levelSelect: document.getElementById("level-select-screen"),
+      instructions: document.getElementById("instructions-screen"),
+      exit: document.getElementById("exit-screen"),
+      playButton: document.getElementById("play-button"),
+      levelSelectButton: document.getElementById("open-level-select"),
+      instructionsButton: document.getElementById("open-instructions"),
+      exitButton: document.getElementById("exit-game"),
+      selectLevelOneButton: document.getElementById("select-level-one"),
+      selectLevelTwoButton: document.getElementById("select-level-two"),
+      instructionsPlayButton: document.getElementById("instructions-play"),
+      returnButton: document.getElementById("return-to-menu"),
+      backButtons: Array.from(document.querySelectorAll("[data-menu-back]"))
+    };
+    const telemetryElements = {
+      panel: document.getElementById("live-hud"),
+      levelName: document.getElementById("hud-level-name"),
+      objectives: document.getElementById("hud-objectives"),
+      player: document.getElementById("hud-player"),
+      spin: document.getElementById("hud-spin"),
+      momentum: document.getElementById("hud-momentum"),
+      alignment: document.getElementById("hud-alignment"),
+      ore: document.getElementById("hud-ore"),
+      rings: document.getElementById("hud-rings"),
+      gears: document.getElementById("hud-gears"),
+      wind: document.getElementById("hud-wind")
     };
     const modules = Object.create(null);
     let context = null;
@@ -423,14 +456,48 @@
       "#tutorial-step-title": tutorialElements.title,
       "#tutorial-step-instruction": tutorialElements.instruction,
       "#completion-overlay": completionElements.panel,
+      "#completion-kicker": completionElements.kicker,
       "#completion-title": completionElements.title,
       "#completion-message": completionElements.message,
+      "#completion-hint": completionElements.hint,
       "#continue-level": completionElements.continueButton,
-      "#restart-level": completionElements.restartButton
+      "#restart-level": completionElements.restartButton,
+      "#completion-menu": completionElements.menuButton,
+      "#navigation-overlay": navigationElements.overlay,
+      ".game-shell": navigationElements.gameShell,
+      "#main-menu-screen": navigationElements.mainMenu,
+      "#level-select-screen": navigationElements.levelSelect,
+      "#instructions-screen": navigationElements.instructions,
+      "#exit-screen": navigationElements.exit,
+      "#play-button": navigationElements.playButton,
+      "#open-level-select": navigationElements.levelSelectButton,
+      "#open-instructions": navigationElements.instructionsButton,
+      "#exit-game": navigationElements.exitButton,
+      "#select-level-one": navigationElements.selectLevelOneButton,
+      "#select-level-two": navigationElements.selectLevelTwoButton,
+      "#instructions-play": navigationElements.instructionsPlayButton,
+      "#return-to-menu": navigationElements.returnButton,
+      "#live-hud": telemetryElements.panel,
+      "#hud-level-name": telemetryElements.levelName,
+      "#hud-objectives": telemetryElements.objectives,
+      "#hud-player": telemetryElements.player,
+      "#hud-spin": telemetryElements.spin,
+      "#hud-momentum": telemetryElements.momentum,
+      "#hud-alignment": telemetryElements.alignment,
+      "#hud-ore": telemetryElements.ore,
+      "#hud-rings": telemetryElements.rings,
+      "#hud-gears": telemetryElements.gears,
+      "#hud-wind": telemetryElements.wind
     })) {
       if (!element) {
-        errors.push({ component: name, reason: "Tutorial interface element was not found in the document." });
+        errors.push({ component: name, reason: "A required game interface element was not found in the document." });
       }
+    }
+    if (navigationElements.backButtons.length !== 3) {
+      errors.push({
+        component: "[data-menu-back]",
+        reason: "The navigation screens are missing one or more back-to-menu controls."
+      });
     }
     if (typeof window.requestAnimationFrame !== "function") {
       errors.push({ component: "requestAnimationFrame", reason: "This browser does not support the game loop API." });
@@ -534,7 +601,16 @@
       return null;
     }
 
-    return { canvas, context, statusElement, tutorialElements, completionElements, modules };
+    return {
+      canvas,
+      context,
+      statusElement,
+      tutorialElements,
+      completionElements,
+      navigationElements,
+      telemetryElements,
+      modules
+    };
   }
 
   function initializeGame() {
@@ -549,11 +625,14 @@
       statusElement,
       tutorialElements,
       completionElements,
+      navigationElements,
+      telemetryElements,
       modules
     } = startup;
     let input = null;
     let hud = null;
     let resizeCanvas = null;
+    let navigationHideTimer = null;
     const buttonHandlers = [];
 
     try {
@@ -563,9 +642,54 @@
       input = new modules.InputManager(canvas);
       const collisions = new modules.CollisionManager();
       const physics = new modules.PhysicsSystem(collisions);
-      hud = new modules.HUD(statusElement, eventBus);
+      hud = new modules.HUD(statusElement, eventBus, telemetryElements);
       const sceneManager = new modules.SceneManager();
       const levels = [modules.levelOne, modules.levelTwo];
+      const navigationScreens = [
+        navigationElements.mainMenu,
+        navigationElements.levelSelect,
+        navigationElements.instructions,
+        navigationElements.exit
+      ];
+
+      function showNavigationScreen(screenId) {
+        if (navigationHideTimer !== null) {
+          window.clearTimeout(navigationHideTimer);
+          navigationHideTimer = null;
+        }
+        navigationElements.overlay.hidden = false;
+        navigationElements.overlay.classList.remove("is-leaving");
+        for (const screen of navigationScreens) {
+          screen.hidden = screen.id !== screenId;
+        }
+        const activeScreen = navigationScreens.find((screen) => screen.id === screenId);
+        const firstAction = activeScreen && activeScreen.querySelector("button");
+        if (firstAction) {
+          firstAction.focus();
+        }
+      }
+
+      function hideNavigationOverlay() {
+        if (navigationElements.overlay.hidden) {
+          return;
+        }
+        navigationElements.overlay.classList.add("is-leaving");
+        if (navigationHideTimer !== null) {
+          window.clearTimeout(navigationHideTimer);
+        }
+        navigationHideTimer = window.setTimeout(() => {
+          if (navigationElements.overlay.classList.contains("is-leaving")) {
+            navigationElements.overlay.hidden = true;
+          }
+          navigationHideTimer = null;
+        }, 190);
+      }
+
+      function setPlayingInterface(isPlaying) {
+        navigationElements.gameShell.classList.toggle("menu-open", !isPlaying);
+        telemetryElements.panel.hidden = !isPlaying;
+        navigationElements.returnButton.hidden = !isPlaying;
+      }
 
       eventBus.on("ore:collected", ({ ore }) => state.collectOre(ore));
       eventBus.on("tutorial:progress", (progress) => {
@@ -593,6 +717,8 @@
       function startLevel(index, restartMessage) {
         const levelIndex = (index + levels.length) % levels.length;
         const level = levels[levelIndex];
+        setPlayingInterface(true);
+        hideNavigationOverlay();
         state.beginLevel(levelIndex, level);
         if (restartMessage) {
           state.setStatus(restartMessage);
@@ -615,10 +741,13 @@
         if (index === 0) {
           state.levelComplete = true;
           state.setStatus("Tutorial complete! Continue to Pressure Works or restart.");
+          completionElements.kicker.textContent = "LEVEL 1 COMPLETE";
           completionElements.title.textContent = "Tutorial mastered!";
           completionElements.message.textContent =
             `You mastered the crank, aligned the drums, and sorted at least ${state.requiredOres} ores into the correct rings.`;
           completionElements.continueButton.textContent = `Continue to ${levels[1].name}`;
+          completionElements.restartButton.textContent = "Restart tutorial";
+          completionElements.hint.textContent = "Pressure Works adds two lanes, linked gears, and a wind-lull timer.";
           completionElements.panel.hidden = false;
           completionElements.continueButton.focus();
           return;
@@ -628,29 +757,91 @@
           return;
         }
         state.won = true;
-        state.setStatus("All levels cleared! Press R to play again.");
+        state.setStatus("Both pressure targets cleared! Choose a new run or return to the menu.");
+        completionElements.kicker.textContent = "ALL TARGETS CLEARED";
+        completionElements.title.textContent = "Pressure Works mastered!";
+        completionElements.message.textContent =
+          `Both lanes met their quotas and targets. You routed at least ${state.requiredOres} ores through the synchronized collector network.`;
+        completionElements.continueButton.textContent = "Replay Pressure Works";
+        completionElements.restartButton.textContent = "Level selection";
+        completionElements.hint.textContent = "The wind shifts each run. Keep both targets and the timer in view.";
+        completionElements.panel.hidden = false;
+        completionElements.continueButton.focus();
       }
 
       const handleContinue = () => {
-        startLevel(1);
+        startLevel(state.levelIndex === 0 ? 1 : state.levelIndex);
         canvas.focus();
       };
       const handleRestart = () => {
+        if (state.levelIndex === 0) {
+          startLevel(0);
+          canvas.focus();
+        } else {
+          sceneManager.setScene(null);
+          completionElements.panel.hidden = true;
+          setPlayingInterface(false);
+          showNavigationScreen("level-select-screen");
+          state.setStatus("Choose a level to begin.");
+        }
+      };
+      const handleReturnToMenu = () => {
+        sceneManager.setScene(null);
+        tutorialElements.panel.hidden = true;
+        completionElements.panel.hidden = true;
+        setPlayingInterface(false);
+        showNavigationScreen("main-menu-screen");
+        state.setStatus("Paused. Choose Play or select a level.");
+      };
+      const bindClick = (element, handler) => {
+        element.addEventListener("click", handler);
+        buttonHandlers.push([element, "click", handler]);
+      };
+
+      bindClick(completionElements.continueButton, handleContinue);
+      bindClick(completionElements.restartButton, handleRestart);
+      bindClick(completionElements.menuButton, handleReturnToMenu);
+      bindClick(navigationElements.playButton, () => {
         startLevel(0);
         canvas.focus();
-      };
-      completionElements.continueButton.addEventListener("click", handleContinue);
-      completionElements.restartButton.addEventListener("click", handleRestart);
-      buttonHandlers.push(
-        [completionElements.continueButton, "click", handleContinue],
-        [completionElements.restartButton, "click", handleRestart]
-      );
+      });
+      bindClick(navigationElements.levelSelectButton, () => showNavigationScreen("level-select-screen"));
+      bindClick(navigationElements.instructionsButton, () => showNavigationScreen("instructions-screen"));
+      bindClick(navigationElements.selectLevelOneButton, () => {
+        startLevel(0);
+        canvas.focus();
+      });
+      bindClick(navigationElements.selectLevelTwoButton, () => {
+        startLevel(1);
+        canvas.focus();
+      });
+      bindClick(navigationElements.instructionsPlayButton, () => {
+        startLevel(0);
+        canvas.focus();
+      });
+      bindClick(navigationElements.returnButton, handleReturnToMenu);
+      for (const button of navigationElements.backButtons) {
+        bindClick(button, () => showNavigationScreen(button.dataset.menuBack));
+      }
+      bindClick(navigationElements.exitButton, () => {
+        try {
+          window.close();
+        } catch (error) {
+          console.warn("[Kinetic Centrifuge] The browser did not allow the game tab to close.", error);
+        }
+        if (!window.closed) {
+          showNavigationScreen("exit-screen");
+          state.setStatus("Your browser blocked automatic tab closing. Close this tab to exit.");
+        }
+      });
 
       let previousTime = 0;
       function gameLoop(timestamp) {
         const deltaTime = Math.min((timestamp - previousTime) / 1000 || 0, 1 / 30);
         previousTime = timestamp;
-        state.time += deltaTime;
+        if (sceneManager.activeScene) {
+          state.time += deltaTime;
+        }
         sceneManager.update(deltaTime);
         sceneManager.render(context);
         input.endFrame();
@@ -658,12 +849,10 @@
       }
 
       resizeCanvas();
-      startLevel(0);
-      if (!sceneManager.activeScene ||
-          typeof sceneManager.activeScene.update !== "function" ||
-          typeof sceneManager.activeScene.render !== "function") {
-        throw new Error("The initial level scene was not created correctly.");
-      }
+      sceneManager.setScene(null);
+      setPlayingInterface(false);
+      showNavigationScreen("main-menu-screen");
+      state.setStatus("Choose Play or select a level to begin.");
       sceneManager.update(0);
       sceneManager.render(context);
       window.addEventListener("resize", resizeCanvas);
@@ -675,6 +864,9 @@
       }
       if (resizeCanvas) {
         window.removeEventListener("resize", resizeCanvas);
+      }
+      if (navigationHideTimer !== null) {
+        window.clearTimeout(navigationHideTimer);
       }
       if (input) {
         input.destroy();

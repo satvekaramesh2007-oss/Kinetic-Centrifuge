@@ -5,10 +5,17 @@
   const { palette } = window.KineticCentrifuge.require("assets");
 
   class HUD {
-    constructor(statusElement, eventBus) {
+    constructor(statusElement, eventBus, telemetryElements = null) {
       this.statusElement = statusElement;
+      this.telemetryElements = telemetryElements;
+      this.ringStatusSignature = "";
+      this.lastTelemetryUpdate = -Infinity;
       this.unsubscribe = eventBus.on("status:changed", (message) => {
         this.statusElement.textContent = message;
+      });
+      this.unsubscribeLevel = eventBus.on("level:started", () => {
+        this.lastTelemetryUpdate = -Infinity;
+        this.ringStatusSignature = "";
       });
     }
 
@@ -24,11 +31,24 @@
       windSystem,
       tutorialGuide,
       visitedLaneTargets,
-      challengeTimeRemaining
+      challengeTimeRemaining,
+      rings = []
     ) {
-      const laneProgress = oreManager.getSummary().lanes;
+      const oreSummary = oreManager.getSummary();
+      const laneProgress = oreSummary.lanes;
       const hasLanes = laneProgress.length > 0;
       const verticalOffset = hasLanes ? 26 : 0;
+      this.updateTelemetry(
+        state,
+        player,
+        level,
+        centrifuge,
+        oreSummary,
+        gearTrain,
+        windSystem,
+        visitedLaneTargets,
+        rings
+      );
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
       context.fillRect(18, 18, 350, hasLanes ? 254 : 216);
       context.textAlign = "left";
@@ -43,7 +63,6 @@
       context.font = "12px Segoe UI, sans-serif";
       context.fillText(`SPEED ${Math.round(Math.abs(player.velocity.x))} u/s`, 184, 59);
       context.fillStyle = palette.ore;
-      const oreSummary = oreManager.getSummary();
       context.font = "9px Segoe UI, sans-serif";
       context.fillText(
         `ORE ${oreSummary.collected}/${state.requiredOres} · SEP ${oreSummary.separated} · UNSEP ${oreSummary.unseparated} · FLIGHT ${oreSummary.routing} · BIN ${oreSummary.delivered} · ERR ${oreSummary.misrouted}`,
@@ -180,8 +199,106 @@
       }
     }
 
+    updateTelemetry(state, player, level, centrifuge, oreSummary, gearTrain, windSystem, visitedLaneTargets, rings) {
+      const elements = this.telemetryElements;
+      if (!elements || state.time - this.lastTelemetryUpdate < 0.1) {
+        return;
+      }
+      this.lastTelemetryUpdate = state.time;
+
+      const setText = (element, value) => {
+        if (element.textContent !== value) {
+          element.textContent = value;
+        }
+      };
+      const playerActivity = player.charging
+        ? "Winding crank"
+        : player.animationState === "run"
+          ? "Moving"
+          : player.animationState === "jump"
+            ? "Jumping"
+            : player.animationState === "fall"
+              ? "Falling"
+              : player.animationState === "land"
+                ? "Landing"
+                : "Ready";
+      const playerGrounding = player.grounded ? "grounded" : "airborne";
+      const rpm = Math.round(centrifuge.angularVelocity * 60 / (Math.PI * 2));
+      const wind = windSystem.current;
+      const direction = wind.direction > 0 ? "East" : "West";
+      const lullReadout = !wind.lullsEnabled
+        ? "Lulls unlock after alignment"
+        : wind.lullActive
+          ? `Lull ${wind.lullSecondsRemaining.toFixed(1)}s`
+          : wind.lullWarning
+            ? `Lull in ${wind.lullStartsIn.toFixed(1)}s`
+            : `Next lull in ${Math.ceil(wind.lullStartsIn)}s`;
+
+      setText(elements.levelName, level.name);
+      setText(
+        elements.player,
+        `${playerActivity} · ${playerGrounding} · ${Math.round(Math.abs(player.velocity.x))} u/s`
+      );
+      setText(elements.spin, `${centrifuge.angularVelocity.toFixed(2)} rad/s · ${rpm} RPM`);
+      setText(
+        elements.momentum,
+        `${centrifuge.rotationalMomentum.toFixed(2)} · wind ${Math.round(centrifuge.windMomentum * 100)}%`
+      );
+      setText(
+        elements.alignment,
+        `${centrifuge.alignedDrums}/${centrifuge.totalDrums} aligned · ${Math.round(centrifuge.alignmentScore * 100)}% · ${centrifuge.motionState}`
+      );
+      const oreTypeReadout = Object.entries(gameConfig.oreTypes)
+        .map(([type, info]) => `${info.symbol} ${oreSummary.byType[type] || 0}`)
+        .join(" ");
+      setText(
+        elements.ore,
+        `${oreSummary.collected}/${level.requiredOres} collected · ${oreTypeReadout} · ${oreSummary.unseparated} mixed · ${oreSummary.separated} separated · ${oreSummary.routing} routing · ${oreSummary.delivered} delivered · ${oreSummary.misrouted} misrouted`
+      );
+
+      const objectiveReadout = level.lanes
+        ? `${level.lanes.map((lane) => {
+          const progress = oreSummary.lanes.find((item) => item.id === lane.id);
+          const targetState = visitedLaneTargets.has(lane.id) ? "target visited" : "target pending";
+          return `${lane.label}: ${progress ? progress.delivered : 0}/${lane.requiredOres} delivered, ${targetState}`;
+        }).join(" · ")} · targets ${visitedLaneTargets.size}/${level.lanes.length}`
+        : `${oreSummary.collected}/${level.requiredOres} ores collected · ${oreSummary.delivered}/${level.requiredOres} delivered correctly`;
+      setText(elements.objectives, objectiveReadout);
+      setText(
+        elements.gears,
+        `${gearTrain.isSynchronized ? "Synchronized" : "Aligning"} · ${gearTrain.gears.length} gears · ${gearTrain.inputLoadTorque.toFixed(2)} Nm load`
+      );
+      setText(
+        elements.wind,
+        `${direction} · ${Math.round(wind.strength * 100)}% strength · ${Math.round(wind.gust * 100)}% gust · ${lullReadout}`
+      );
+
+      const ringSignature = rings.map((ring) =>
+        `${ring.id}:${ring.count}/${ring.capacity}:${ring.networkSynchronized ? 1 : 0}:${ring.isSynchronized ? 1 : 0}:${Math.abs(ring.angularVelocity) > 0.05 ? 1 : 0}`
+      ).join("|");
+      if (ringSignature !== this.ringStatusSignature) {
+        this.ringStatusSignature = ringSignature;
+        elements.rings.replaceChildren();
+        for (const ring of rings) {
+          const chip = document.createElement("span");
+          const lane = ring.laneLabel || (ring.laneId ? ring.laneId.toUpperCase() : "");
+          const destination = ring.destinationLabel.charAt(0);
+          const ringState = ring.networkSynchronized && ring.isSynchronized
+            ? "SYNC"
+            : Math.abs(ring.angularVelocity) > 0.05
+              ? "ALIGN"
+              : "IDLE";
+          chip.className = `ring-chip${ring.count >= ring.capacity ? " is-full" : ""}${ringState === "SYNC" ? " is-synchronized" : ""}`;
+          chip.textContent = `${lane ? `${lane} ` : ""}${destination} ${ring.count}/${ring.capacity} · ${ringState}`;
+          chip.title = `${ring.destinationLabel}${lane ? ` · ${lane}` : ""}: ${ring.count} of ${ring.capacity} collected; ${ringState.toLowerCase()}`;
+          elements.rings.append(chip);
+        }
+      }
+    }
+
     destroy() {
       this.unsubscribe();
+      this.unsubscribeLevel();
     }
   }
 
