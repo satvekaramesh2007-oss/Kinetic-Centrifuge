@@ -45,7 +45,8 @@
       stopSpeed: 0.08,
       stallTimeout: 0.8,
       chargeDecay: 0.8,
-      minimumSeparationPower: 0.55
+      minimumSeparationPower: 0.55,
+      minimumCentrifugalForce: 8
     }),
     oreTypes: Object.freeze({
       quartz: Object.freeze({

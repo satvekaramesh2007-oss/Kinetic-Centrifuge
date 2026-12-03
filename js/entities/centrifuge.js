@@ -32,6 +32,7 @@
       this.drumReadiness = [];
       this.lastSeparation = {
         quality: 0,
+        rotationalSpeed: 0,
         minimumSpeedMet: false,
         alignmentValid: false,
         readyDrumDensities: []

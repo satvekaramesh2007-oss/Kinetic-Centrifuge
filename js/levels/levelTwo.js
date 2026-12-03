@@ -32,7 +32,11 @@
       { id: "pressure-iron-a", type: "iron", density: 2.75, x: 1385, y: 355, value: 1, phase: 2.5 },
       { id: "pressure-iron-b", type: "iron", density: 2.95, x: 2225, y: 285, value: 1, phase: 0.9 }
     ]),
-    rings: Object.freeze([{ x: 2810, y: 451, radius: 43 }]),
+    rings: Object.freeze([
+      { id: "pressure-light-ring", destinationId: "light", x: 2530, y: 451, radius: 35, capacity: 2 },
+      { id: "pressure-medium-ring", destinationId: "medium", x: 2660, y: 451, radius: 35, capacity: 2 },
+      { id: "pressure-heavy-ring", destinationId: "heavy", x: 2790, y: 451, radius: 35, capacity: 2 }
+    ]),
     gears: Object.freeze([
       { x: 1155, y: 440, radius: 25, speed: 0.9, direction: 1 },
       { x: 1200, y: 440, radius: 18, speed: 1.1, direction: -1 },

@@ -2,30 +2,84 @@
   "use strict";
 
   const gameConfig = window.KineticCentrifuge.require("config");
-  const { palette } = window.KineticCentrifuge.require("assets");
 
   class CollectorRing {
     constructor(options) {
+      const destination = gameConfig.oreDestinations.find((item) => item.id === options.destinationId);
+      if (!destination) {
+        throw new Error(`Collector ring "${options.id}" has an unknown destination.`);
+      }
+      if (!Number.isInteger(options.capacity) || options.capacity <= 0) {
+        throw new RangeError(`Collector ring "${options.id}" must have a positive integer capacity.`);
+      }
+
+      this.id = options.id;
+      this.destinationId = destination.id;
+      this.destinationLabel = destination.label;
+      this.destinationColor = destination.color;
       this.x = options.x;
       this.y = options.y;
       this.radius = options.radius || 42;
+      this.capacity = options.capacity;
       this.phase = 0;
-      this.destinationCounts = Object.create(null);
+      this.count = 0;
       this.receivedOreIds = new Set();
-      for (const destination of gameConfig.oreDestinations) {
-        this.destinationCounts[destination.id] = 0;
-      }
+      this.feedback = null;
+      this.feedbackTimer = 0;
     }
 
     receive(ore) {
-      if (!Object.prototype.hasOwnProperty.call(this.destinationCounts, ore.destinationId)) {
-        throw new Error(`Collector ring cannot receive ore destination "${ore.destinationId}".`);
+      let reason = "accepted";
+      if (this.receivedOreIds.has(ore.id)) {
+        reason = "duplicate";
+      } else if (ore.destinationId !== this.destinationId) {
+        reason = "wrong-destination";
+      } else if (!ore.separated) {
+        reason = "not-separated";
+      } else if (this.count >= this.capacity) {
+        reason = "capacity";
       }
-      if (!this.receivedOreIds.has(ore.id)) {
-        this.receivedOreIds.add(ore.id);
-        this.destinationCounts[ore.destinationId] += 1;
+
+      this.feedback = reason;
+      this.feedbackTimer = 1.1;
+      if (reason !== "accepted") {
+        return {
+          accepted: false,
+          reason,
+          ringId: this.id,
+          destinationId: this.destinationId,
+          count: this.count,
+          capacity: this.capacity
+        };
       }
-      return ore.destinationId;
+
+      this.receivedOreIds.add(ore.id);
+      this.count += 1;
+      return {
+        accepted: true,
+        reason,
+        ringId: this.id,
+        destinationId: this.destinationId,
+        count: this.count,
+        capacity: this.capacity
+      };
+    }
+
+    intersectsOre(ore, previousPosition) {
+      const previous = previousPosition || { x: ore.x, y: ore.y };
+      const segmentX = ore.x - previous.x;
+      const segmentY = ore.y - previous.y;
+      const segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
+      const projection = segmentLengthSquared === 0
+        ? 0
+        : Math.max(0, Math.min(
+          1,
+          ((this.x - previous.x) * segmentX + (this.y - previous.y) * segmentY) /
+            segmentLengthSquared
+        ));
+      const nearestX = previous.x + segmentX * projection;
+      const nearestY = previous.y + segmentY * projection;
+      return Math.hypot(this.x - nearestX, this.y - nearestY) <= this.radius + ore.radius;
     }
 
     contains(player) {
@@ -36,51 +90,64 @@
 
     update(deltaTime) {
       this.phase += deltaTime * 2;
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - deltaTime);
+      if (this.feedbackTimer === 0) {
+        this.feedback = null;
+      }
     }
 
     draw(context, cameraX) {
       const x = this.x - cameraX;
+      const rejected = this.feedback && this.feedback !== "accepted";
+      const activeColor = rejected
+        ? "#ff655c"
+        : this.feedback === "accepted"
+          ? "#f5e1a4"
+          : this.destinationColor;
       context.save();
       context.translate(x, this.y);
       context.rotate(this.phase * 0.15);
-      context.strokeStyle = palette.accent;
+      context.strokeStyle = `${this.destinationColor}88`;
       context.lineWidth = 7;
       context.beginPath();
       context.arc(0, 0, this.radius - 5, 0, Math.PI * 2);
       context.stroke();
-      context.strokeStyle = "rgba(255, 197, 109, 0.82)";
+      context.strokeStyle = activeColor;
+      context.lineWidth = 4;
+      context.beginPath();
+      context.arc(0, 0, this.radius + 3, -Math.PI * 0.78, Math.PI * 0.78);
+      context.stroke();
+      context.strokeStyle = `${this.destinationColor}cc`;
       context.lineWidth = 3;
       context.beginPath();
-      context.arc(0, 0, this.radius + 5, -Math.PI * 0.74, Math.PI * 0.74);
+      context.arc(0, 0, this.radius - 14, -Math.PI * 0.72, Math.PI * 0.72);
       context.stroke();
-      for (let index = 0; index < gameConfig.oreDestinations.length; index += 1) {
-        const destination = gameConfig.oreDestinations[index];
-        const start = -Math.PI / 2 + index * Math.PI * 2 / gameConfig.oreDestinations.length + 0.12;
-        const end = -Math.PI / 2 + (index + 1) * Math.PI * 2 / gameConfig.oreDestinations.length - 0.12;
-        context.strokeStyle = destination.color;
-        context.lineWidth = 4;
-        context.beginPath();
-        context.arc(0, 0, this.radius - 14, start, end);
-        context.stroke();
-      }
       context.restore();
-      context.fillStyle = "#eaf4ea";
-      context.font = "600 11px Segoe UI, sans-serif";
+
+      context.fillStyle = rejected ? "#ff9c8b" : "#eaf4ea";
+      context.font = "600 9px Segoe UI, sans-serif";
       context.textAlign = "center";
-      context.fillText("COLLECTOR", x, this.y + this.radius + 19);
-      context.font = "8px Segoe UI, sans-serif";
-      const legendWidth = 32 * gameConfig.oreDestinations.length;
-      for (let index = 0; index < gameConfig.oreDestinations.length; index += 1) {
-        const destination = gameConfig.oreDestinations[index];
-        const labelX = x - legendWidth / 2 + index * 32;
-        context.fillStyle = destination.color;
-        context.fillRect(labelX, this.y + this.radius + 26, 4, 4);
-        context.fillText(
-          `${destination.symbol}:${this.destinationCounts[destination.id]}`,
-          labelX + 16,
-          this.y + this.radius + 33
-        );
-      }
+      context.fillText(
+        this.feedback === "accepted"
+          ? "ACCEPTED"
+          : this.feedback === "wrong-destination"
+            ? "WRONG ORE"
+            : this.feedback === "capacity"
+              ? "RING FULL"
+              : this.feedback === "duplicate"
+                ? "DUPLICATE"
+                : this.feedback === "not-separated"
+                  ? "NO SEPARATION"
+                  : "",
+        x,
+        this.y - this.radius - 7
+      );
+      context.fillStyle = this.destinationColor;
+      context.fillText(
+        `${this.destinationLabel} ${this.count}/${this.capacity}`,
+        x,
+        this.y + this.radius + 17
+      );
     }
   }
 

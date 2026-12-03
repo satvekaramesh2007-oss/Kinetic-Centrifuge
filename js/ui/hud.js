@@ -28,9 +28,9 @@
       context.fillText(`SPEED ${Math.round(Math.abs(player.velocity.x))} u/s`, 184, 59);
       context.fillStyle = palette.ore;
       const oreSummary = oreManager.getSummary();
-      context.font = "10px Segoe UI, sans-serif";
+      context.font = "9px Segoe UI, sans-serif";
       context.fillText(
-        `ORE ${oreSummary.collected}/${state.requiredOres} · SEP ${oreSummary.separated} · UNSEP ${oreSummary.unseparated}`,
+        `ORE ${oreSummary.collected}/${state.requiredOres} · SEP ${oreSummary.separated} · UNSEP ${oreSummary.unseparated} · FLIGHT ${oreSummary.routing} · BIN ${oreSummary.delivered} · ERR ${oreSummary.misrouted}`,
         31,
         77
       );

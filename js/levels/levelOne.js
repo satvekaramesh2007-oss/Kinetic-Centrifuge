@@ -28,7 +28,11 @@
       { id: "foundry-iron", type: "iron", density: 2.85, x: 1515, y: 355, value: 1, phase: 2.2 },
       { id: "foundry-copper-b", type: "copper", density: 2.4, x: 2145, y: 365, value: 1, phase: 0.8 }
     ]),
-    rings: Object.freeze([{ x: 2500, y: 451, radius: 43 }]),
+    rings: Object.freeze([
+      { id: "foundry-light-ring", destinationId: "light", x: 2250, y: 451, radius: 35, capacity: 2 },
+      { id: "foundry-medium-ring", destinationId: "medium", x: 2380, y: 451, radius: 35, capacity: 2 },
+      { id: "foundry-heavy-ring", destinationId: "heavy", x: 2510, y: 451, radius: 35, capacity: 2 }
+    ]),
     gears: Object.freeze([
       { x: 1300, y: 440, radius: 26, speed: 0.8, direction: 1 },
       { x: 1346, y: 440, radius: 19, speed: 1.05, direction: -1 }

@@ -46,6 +46,21 @@
     );
   }
 
+  function isValidRing(ring, gameConfig) {
+    return Boolean(
+      ring &&
+      typeof ring.id === "string" &&
+      ring.id.length > 0 &&
+      Number.isFinite(ring.x) &&
+      Number.isFinite(ring.y) &&
+      isPositiveFiniteNumber(ring.radius) &&
+      Number.isInteger(ring.capacity) &&
+      ring.capacity > 0 &&
+      Array.isArray(gameConfig.oreDestinations) &&
+      gameConfig.oreDestinations.some((destination) => destination.id === ring.destinationId)
+    );
+  }
+
   function isValidLevel(level, canvasWidth, gameConfig) {
     return Boolean(
       level &&
@@ -63,6 +78,13 @@
       Array.isArray(level.ores) &&
       level.ores.every((ore) => isValidOre(ore, gameConfig)) &&
       Array.isArray(level.rings) &&
+      level.rings.length > 0 &&
+      level.rings.every((ring) => isValidRing(ring, gameConfig)) &&
+      new Set(level.rings.map((ring) => ring.id)).size === level.rings.length &&
+      Array.isArray(gameConfig.oreDestinations) &&
+      gameConfig.oreDestinations.every((destination) =>
+        level.rings.some((ring) => ring.destinationId === destination.id)
+      ) &&
       Array.isArray(level.gears) &&
       Number.isInteger(level.requiredOres) &&
       level.requiredOres >= 0 &&
@@ -149,6 +171,13 @@
           errors.push({
             component: "config.oreTypes",
             reason: "Ore types and density destinations must be configured."
+          });
+        }
+        if (!modules.config.centrifuge ||
+            !isPositiveFiniteNumber(modules.config.centrifuge.minimumCentrifugalForce)) {
+          errors.push({
+            component: "config.centrifuge.minimumCentrifugalForce",
+            reason: "Minimum centrifugal force must be a positive finite number."
           });
         }
         for (const levelName of ["levelOne", "levelTwo"]) {

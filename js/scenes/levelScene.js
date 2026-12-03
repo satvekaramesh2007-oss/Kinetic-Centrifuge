@@ -87,12 +87,19 @@
         deltaTime,
         previousPlayerBounds,
         this.centrifuge,
-        this.drums
+        this.drums,
+        this.rings
       );
       for (const ore of newlyClassifiedOres) {
         const status = ore.separated
-          ? `${ore.label} separated to the ${ore.destinationLabel.toLowerCase()} bin.`
-          : `${ore.label} classified for the ${ore.destinationLabel.toLowerCase()} bin; stronger aligned spin needed.`;
+          ? `${ore.label} separation started — routing to the ${ore.destinationLabel.toLowerCase()} ring.`
+          : `${ore.label} held — stronger aligned spin is needed for the ${ore.destinationLabel.toLowerCase()} ring.`;
+        this.state.setStatus(status);
+      }
+      for (const result of this.oreManager.updateRoutes(deltaTime, this.rings)) {
+        const status = result.accepted
+          ? `${result.ore.label} accepted by the ${result.ore.destinationLabel.toLowerCase()} ring (${result.count}/${result.capacity}).`
+          : `${result.ore.label} rejected: ${result.reason.replace("-", " ")} at the ${result.ring.destinationLabel.toLowerCase()} ring.`;
         this.state.setStatus(status);
       }
       for (const drum of this.drums) {
@@ -107,12 +114,17 @@
         if (!ring.contains(this.player)) {
           continue;
         }
-        this.oreManager.deliver(ring);
+        const summary = this.oreManager.getSummary();
         if (this.state.oresCollected < this.level.requiredOres) {
           this.state.setStatus(`Collector locked — find ${this.level.requiredOres - this.state.oresCollected} more ore.`);
+        } else if (summary.delivered < this.level.requiredOres) {
+          this.state.setStatus(
+            `Collector waiting — ${this.level.requiredOres - summary.delivered} more correctly separated ore needed.`
+          );
         } else if (!this.completionRequested) {
           this.completionRequested = true;
           this.onComplete(this.levelIndex);
+          return;
         }
       }
 

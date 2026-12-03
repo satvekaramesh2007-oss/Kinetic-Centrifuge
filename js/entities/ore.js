@@ -54,6 +54,11 @@
       this.delivered = false;
       this.separationQuality = 0;
       this.separationStatus = "uncollected";
+      this.state = "uncollected";
+      this.routeRingId = null;
+      this.routeWaypoints = [];
+      this.routeSpeed = 0;
+      this.previousRoutePosition = { x: this.x, y: this.y };
       this.phase = options.phase || 0;
     }
 
@@ -76,6 +81,7 @@
         (previousBounds && collisionManager.sweptOverlaps(previousBounds, player, bounds));
       if (collected) {
         this.collected = true;
+        this.state = "collected";
         this.separationStatus = "collected";
         eventBus.emit("ore:collected", {
           ore: this,
@@ -86,16 +92,71 @@
       }
     }
 
+    startRouting(ring, speed) {
+      const laneY = Math.min(this.y, ring.y - ring.radius - this.radius - 14);
+      this.routeRingId = ring.id;
+      this.routeSpeed = speed;
+      this.routeWaypoints = [
+        { x: ring.x, y: laneY },
+        { x: ring.x, y: ring.y }
+      ];
+      this.previousRoutePosition = { x: this.x, y: this.y };
+      this.state = "routing";
+      this.separationStatus = "routing";
+    }
+
+    advanceRoute(deltaTime) {
+      if (this.state !== "routing") {
+        return null;
+      }
+
+      this.previousRoutePosition = { x: this.x, y: this.y };
+      let distanceLeft = this.routeSpeed * deltaTime;
+      while (distanceLeft > 0 && this.routeWaypoints.length > 0) {
+        const waypoint = this.routeWaypoints[0];
+        const deltaX = waypoint.x - this.x;
+        const deltaY = waypoint.y - this.y;
+        const distance = Math.hypot(deltaX, deltaY);
+        if (distance <= distanceLeft) {
+          this.x = waypoint.x;
+          this.y = waypoint.y;
+          distanceLeft -= distance;
+          this.routeWaypoints.shift();
+        } else {
+          this.x += deltaX / distance * distanceLeft;
+          this.y += deltaY / distance * distanceLeft;
+          distanceLeft = 0;
+        }
+      }
+      this.position.x = this.x;
+      this.position.y = this.y;
+      return this.previousRoutePosition;
+    }
+
     draw(context, cameraX) {
-      if (this.collected) {
+      if (this.state !== "uncollected" &&
+          this.state !== "routing" &&
+          this.state !== "misrouted") {
         return;
       }
 
       const x = this.x - cameraX;
-      const y = this.y + Math.sin(this.phase) * 4;
+      const y = this.y + (this.state === "uncollected" ? Math.sin(this.phase) * 4 : 0);
       const points = oreShapes[this.shape];
 
       context.save();
+      if (this.state === "routing") {
+        context.strokeStyle = `${this.destinationColor}88`;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(this.previousRoutePosition.x - cameraX, this.previousRoutePosition.y);
+        context.lineTo(x, y);
+        context.stroke();
+        context.fillStyle = `${this.destinationColor}26`;
+        context.beginPath();
+        context.arc(x, y, this.radius + 9, 0, Math.PI * 2);
+        context.fill();
+      }
       context.translate(x, y);
       context.rotate(Math.sin(this.phase * 0.35) * 0.08);
       context.globalAlpha = 0.2;
@@ -138,12 +199,26 @@
 
       context.fillStyle = "rgba(8, 20, 23, 0.84)";
       context.fillRect(-24, -this.radius - 22, 48, 13);
-      context.fillStyle = this.destinationColor;
+      context.fillStyle = this.state === "misrouted" ? "#ff655c" : this.destinationColor;
       context.fillRect(-24, -this.radius - 22, 3, 13);
       context.fillStyle = "#eef4e9";
       context.font = "600 7px Segoe UI, sans-serif";
       context.textAlign = "center";
-      context.fillText(`${this.symbol} ${this.density.toFixed(1)}`, 1, -this.radius - 13);
+      context.fillText(
+        this.state === "misrouted" ? "REJECTED" : `${this.symbol} ${this.density.toFixed(1)}`,
+        1,
+        -this.radius - 13
+      );
+      if (this.state === "misrouted") {
+        context.strokeStyle = "#ff655c";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(-this.radius * 0.6, -this.radius * 0.6);
+        context.lineTo(this.radius * 0.6, this.radius * 0.6);
+        context.moveTo(this.radius * 0.6, -this.radius * 0.6);
+        context.lineTo(-this.radius * 0.6, this.radius * 0.6);
+        context.stroke();
+      }
       context.restore();
     }
   }
