@@ -34,8 +34,30 @@
       { id: "foundry-heavy-ring", destinationId: "heavy", x: 2510, y: 451, radius: 35, capacity: 2 }
     ]),
     gears: Object.freeze([
-      { x: 1300, y: 440, radius: 26, speed: 0.8, direction: 1 },
-      { x: 1346, y: 440, radius: 19, speed: 1.05, direction: -1 }
+      {
+        id: "foundry-drive",
+        x: 1300,
+        y: 440,
+        radius: 26,
+        teeth: 26,
+        inputSource: "centrifuge",
+        inputRatio: 1,
+        direction: 1
+      },
+      {
+        id: "foundry-transfer",
+        x: 1346,
+        y: 440,
+        radius: 19,
+        teeth: 19,
+        drivenBy: "foundry-drive",
+        connectionType: "external",
+        ringConnections: [
+          { ringId: "foundry-light-ring", ratio: 0.6, direction: 1 },
+          { ringId: "foundry-medium-ring", ratio: 0.8, direction: -1 },
+          { ringId: "foundry-heavy-ring", ratio: 1, direction: 1 }
+        ]
+      }
     ])
   }));
 })();

@@ -38,9 +38,39 @@
       { id: "pressure-heavy-ring", destinationId: "heavy", x: 2790, y: 451, radius: 35, capacity: 2 }
     ]),
     gears: Object.freeze([
-      { x: 1155, y: 440, radius: 25, speed: 0.9, direction: 1 },
-      { x: 1200, y: 440, radius: 18, speed: 1.1, direction: -1 },
-      { x: 1775, y: 440, radius: 28, speed: 0.65, direction: -1 }
+      {
+        id: "pressure-drive",
+        x: 1155,
+        y: 440,
+        radius: 25,
+        teeth: 25,
+        inputSource: "centrifuge",
+        inputRatio: 1,
+        direction: 1
+      },
+      {
+        id: "pressure-idler",
+        x: 1200,
+        y: 440,
+        radius: 18,
+        teeth: 18,
+        drivenBy: "pressure-drive",
+        connectionType: "external"
+      },
+      {
+        id: "pressure-belt-drive",
+        x: 1775,
+        y: 440,
+        radius: 28,
+        teeth: 28,
+        drivenBy: "pressure-idler",
+        connectionType: "belt",
+        ringConnections: [
+          { ringId: "pressure-light-ring", ratio: 0.7, direction: 1 },
+          { ringId: "pressure-medium-ring", ratio: 0.9, direction: -1 },
+          { ringId: "pressure-heavy-ring", ratio: 1.1, direction: 1 }
+        ]
+      }
     ])
   }));
 })();

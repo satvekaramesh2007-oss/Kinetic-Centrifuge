@@ -16,6 +16,7 @@
     "OreManager",
     "CollectorRing",
     "CoupledGear",
+    "GearTrain",
     "WindMechanics",
     "levelOne",
     "levelTwo",
@@ -61,6 +62,89 @@
     );
   }
 
+  function isValidGear(gear, ringIds) {
+    const ringConnections = gear && gear.ringConnections === undefined ? [] : gear && gear.ringConnections;
+    return Boolean(
+      gear &&
+      typeof gear.id === "string" &&
+      gear.id.length > 0 &&
+      Number.isFinite(gear.x) &&
+      Number.isFinite(gear.y) &&
+      isPositiveFiniteNumber(gear.radius) &&
+      Number.isInteger(gear.teeth) &&
+      gear.teeth >= 4 &&
+      (gear.direction === undefined || gear.direction === 1 || gear.direction === -1) &&
+      Array.isArray(ringConnections) &&
+      ringConnections.every((connection) =>
+        connection &&
+        ringIds.has(connection.ringId) &&
+        isPositiveFiniteNumber(connection.ratio) &&
+        (connection.direction === 1 || connection.direction === -1)
+      ) &&
+      (gear.inputSource === "centrifuge"
+        ? !gear.drivenBy &&
+          (gear.inputRatio === undefined || isPositiveFiniteNumber(gear.inputRatio))
+        : typeof gear.drivenBy === "string" &&
+          (gear.connectionType === undefined ||
+            ["external", "internal", "belt", "crossed-belt"].includes(gear.connectionType)) &&
+          (gear.ratio === undefined || isPositiveFiniteNumber(gear.ratio)))
+    );
+  }
+
+  function isValidGearNetwork(level) {
+    if (!Array.isArray(level.gears) || level.gears.length === 0) {
+      return false;
+    }
+
+    const gearIds = new Set(level.gears.map((gear) => gear && gear.id));
+    const ringIds = new Set(level.rings.map((ring) => ring.id));
+    if (gearIds.size !== level.gears.length ||
+        !level.gears.every((gear) => isValidGear(gear, ringIds))) {
+      return false;
+    }
+
+    const ringDrivers = new Set();
+    for (const gear of level.gears) {
+      for (const connection of gear.ringConnections || []) {
+        if (ringDrivers.has(connection.ringId)) {
+          return false;
+        }
+        ringDrivers.add(connection.ringId);
+      }
+    }
+    if (ringDrivers.size !== ringIds.size) {
+      return false;
+    }
+
+    const visited = new Set();
+    const visiting = new Set();
+    function reachesCentrifuge(gear) {
+      if (visited.has(gear.id)) {
+        return true;
+      }
+      if (visiting.has(gear.id)) {
+        return false;
+      }
+      visiting.add(gear.id);
+      if (gear.inputSource === "centrifuge") {
+        if (gear.drivenBy) {
+          return false;
+        }
+      } else {
+        const parent = level.gears.find((candidate) => candidate.id === gear.drivenBy);
+        if (!parent || !reachesCentrifuge(parent)) {
+          return false;
+        }
+      }
+      visiting.delete(gear.id);
+      visited.add(gear.id);
+      return true;
+    }
+
+    return level.gears.some((gear) => gear.inputSource === "centrifuge") &&
+      level.gears.every(reachesCentrifuge);
+  }
+
   function isValidLevel(level, canvasWidth, gameConfig) {
     return Boolean(
       level &&
@@ -85,7 +169,7 @@
       gameConfig.oreDestinations.every((destination) =>
         level.rings.some((ring) => ring.destinationId === destination.id)
       ) &&
-      Array.isArray(level.gears) &&
+      isValidGearNetwork(level) &&
       Number.isInteger(level.requiredOres) &&
       level.requiredOres >= 0 &&
       level.requiredOres <= level.ores.length
@@ -178,6 +262,13 @@
           errors.push({
             component: "config.centrifuge.minimumCentrifugalForce",
             reason: "Minimum centrifugal force must be a positive finite number."
+          });
+        }
+        if (!modules.config.gearTrain ||
+            !isPositiveFiniteNumber(modules.config.gearTrain.minimumRingSpeed)) {
+          errors.push({
+            component: "config.gearTrain.minimumRingSpeed",
+            reason: "Minimum collector ring speed must be a positive finite number."
           });
         }
         for (const levelName of ["levelOne", "levelTwo"]) {

@@ -22,6 +22,7 @@
       this.radius = options.radius || 42;
       this.capacity = options.capacity;
       this.phase = 0;
+      this.angularVelocity = 0;
       this.count = 0;
       this.receivedOreIds = new Set();
       this.feedback = null;
@@ -38,6 +39,8 @@
         reason = "not-separated";
       } else if (this.count >= this.capacity) {
         reason = "capacity";
+      } else if (Math.abs(this.angularVelocity) < gameConfig.gearTrain.minimumRingSpeed) {
+        reason = "unpowered";
       }
 
       this.feedback = reason;
@@ -88,8 +91,9 @@
       return Math.hypot(centerX - this.x, centerY - this.y) < this.radius;
     }
 
-    update(deltaTime) {
-      this.phase += deltaTime * 2;
+    update(deltaTime, angularVelocity) {
+      this.angularVelocity = angularVelocity;
+      this.phase = (this.phase + angularVelocity * deltaTime) % (Math.PI * 2);
       this.feedbackTimer = Math.max(0, this.feedbackTimer - deltaTime);
       if (this.feedbackTimer === 0) {
         this.feedback = null;
@@ -106,7 +110,7 @@
           : this.destinationColor;
       context.save();
       context.translate(x, this.y);
-      context.rotate(this.phase * 0.15);
+      context.rotate(this.phase);
       context.strokeStyle = `${this.destinationColor}88`;
       context.lineWidth = 7;
       context.beginPath();
@@ -138,13 +142,15 @@
                 ? "DUPLICATE"
                 : this.feedback === "not-separated"
                   ? "NO SEPARATION"
+                    : this.feedback === "unpowered"
+                      ? "NO GEAR POWER"
                   : "",
         x,
         this.y - this.radius - 7
       );
       context.fillStyle = this.destinationColor;
       context.fillText(
-        `${this.destinationLabel} ${this.count}/${this.capacity}`,
+        `${this.destinationLabel} ${this.count}/${this.capacity} · ${Math.round(this.angularVelocity * 60 / (Math.PI * 2))} RPM`,
         x,
         this.y + this.radius + 17
       );

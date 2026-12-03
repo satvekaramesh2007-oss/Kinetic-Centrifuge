@@ -7,7 +7,7 @@
   const DensityDrum = Kinetic.require("DensityDrum");
   const OreManager = Kinetic.require("OreManager");
   const CollectorRing = Kinetic.require("CollectorRing");
-  const CoupledGear = Kinetic.require("CoupledGear");
+  const GearTrain = Kinetic.require("GearTrain");
   const WindMechanics = Kinetic.require("WindMechanics");
   const { world, canvas } = Kinetic.require("config");
   const assets = Kinetic.require("assets");
@@ -30,7 +30,8 @@
       this.oreManager = new OreManager(this.level, this.eventBus);
       this.ores = this.oreManager.ores;
       this.rings = this.level.rings.map((ring) => new CollectorRing(ring));
-      this.gears = this.level.gears.map((gear) => new CoupledGear(gear));
+      this.gearTrain = new GearTrain(this.level.gears, this.rings);
+      this.gears = this.gearTrain.gears;
       this.windMechanics = new WindMechanics(this.eventBus);
       this.solids = [
         ...this.level.platforms,
@@ -96,21 +97,21 @@
           : `${ore.label} held — stronger aligned spin is needed for the ${ore.destinationLabel.toLowerCase()} ring.`;
         this.state.setStatus(status);
       }
+      for (const drum of this.drums) {
+        drum.update(deltaTime, this.centrifuge);
+      }
+      this.centrifuge.updateAlignment(this.drums);
+      this.gearTrain.update(deltaTime, this.centrifuge.angularVelocity);
+      for (const ring of this.rings) {
+        ring.update(deltaTime, this.gearTrain.getRingSpeed(ring.id));
+      }
       for (const result of this.oreManager.updateRoutes(deltaTime, this.rings)) {
         const status = result.accepted
           ? `${result.ore.label} accepted by the ${result.ore.destinationLabel.toLowerCase()} ring (${result.count}/${result.capacity}).`
           : `${result.ore.label} rejected: ${result.reason.replace("-", " ")} at the ${result.ring.destinationLabel.toLowerCase()} ring.`;
         this.state.setStatus(status);
       }
-      for (const drum of this.drums) {
-        drum.update(deltaTime, this.centrifuge);
-      }
-      this.centrifuge.updateAlignment(this.drums);
-      for (const gear of this.gears) {
-        gear.update(deltaTime, this.centrifuge.angularVelocity);
-      }
       for (const ring of this.rings) {
-        ring.update(deltaTime);
         if (!ring.contains(this.player)) {
           continue;
         }
@@ -157,6 +158,7 @@
           assets.drawPlatform(context, platform, this.state.cameraX);
         }
       }
+      this.gearTrain.drawConnections(context, this.state.cameraX, this.centrifuge);
       for (const ring of this.rings) {
         ring.draw(context, this.state.cameraX);
       }
@@ -178,7 +180,8 @@
         this.level,
         canvas.width,
         this.centrifuge,
-        this.oreManager
+        this.oreManager,
+        this.gearTrain
       );
     }
   }

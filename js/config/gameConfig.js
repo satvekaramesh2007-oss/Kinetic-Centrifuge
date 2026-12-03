@@ -48,6 +48,7 @@
       minimumSeparationPower: 0.55,
       minimumCentrifugalForce: 8
     }),
+    gearTrain: Object.freeze({ minimumRingSpeed: 0.12 }),
     oreTypes: Object.freeze({
       quartz: Object.freeze({
         label: "Quartz",
