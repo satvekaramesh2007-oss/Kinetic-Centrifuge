@@ -50,6 +50,7 @@
       ];
       this.completionRequested = false;
       this.fallRequested = false;
+      this.visitedLaneTargets = new Set();
     }
 
     update(deltaTime) {
@@ -143,6 +144,11 @@
         if (!ring.contains(this.player)) {
           continue;
         }
+        const lane = this.level.lanes &&
+          this.level.lanes.find((candidate) => candidate.id === ring.laneId);
+        if (lane && ring.id === lane.targetRingId) {
+          this.visitedLaneTargets.add(lane.id);
+        }
         const summary = this.oreManager.getSummary();
         if (this.state.oresCollected < this.level.requiredOres) {
           this.state.setStatus(`Collector locked — find ${this.level.requiredOres - this.state.oresCollected} more ore.`);
@@ -150,6 +156,15 @@
           this.state.setStatus(
             `Collector waiting — ${this.level.requiredOres - summary.delivered} more correctly separated ore needed.`
           );
+        } else if (summary.lanes.some((laneProgress) => laneProgress.delivered < laneProgress.required)) {
+          const laneProgress = summary.lanes.find((item) => item.delivered < item.required);
+          this.state.setStatus(
+            `${laneProgress.label}: deliver ${laneProgress.required - laneProgress.delivered} more ore to this lane.`
+          );
+        } else if (this.level.lanes &&
+            this.level.lanes.some((candidate) => !this.visitedLaneTargets.has(candidate.id))) {
+          const targetLane = this.level.lanes.find((candidate) => !this.visitedLaneTargets.has(candidate.id));
+          this.state.setStatus(`Collection complete — visit the ${targetLane.label.toLowerCase()} target.`);
         } else if (!this.completionRequested) {
           this.completionRequested = true;
           if (this.tutorialGuide) {
@@ -183,6 +198,7 @@
     render(context) {
       context.clearRect(0, 0, canvas.width, canvas.height);
       assets.drawBackground(context, this.state.cameraX, this.state.time, canvas.width, canvas.height);
+      this.drawLaneGuides(context, canvas.width);
       this.windSystem.draw(context, canvas.width, canvas.height);
 
       for (const platform of this.level.platforms) {
@@ -216,8 +232,43 @@
         this.oreManager,
         this.gearTrain,
         this.windSystem,
-        this.tutorialGuide
+        this.tutorialGuide,
+        this.visitedLaneTargets
       );
+    }
+
+    drawLaneGuides(context, width) {
+      if (!this.level.lanes) {
+        return;
+      }
+      for (const lane of this.level.lanes) {
+        context.fillStyle = lane.tint;
+        context.fillRect(0, lane.top, width, lane.bottom - lane.top);
+        if (lane.bottom < canvas.height) {
+          context.strokeStyle = `${lane.color}66`;
+          context.lineWidth = 1;
+          context.setLineDash([10, 10]);
+          context.beginPath();
+          context.moveTo(0, lane.bottom);
+          context.lineTo(width, lane.bottom);
+          context.stroke();
+        }
+
+        const labelY = lane.top < canvas.height / 2
+          ? lane.top + 70
+          : lane.top + 8;
+        context.fillStyle = "rgba(8, 20, 23, 0.76)";
+        context.fillRect(18, labelY, 230, 23);
+        context.fillStyle = lane.color;
+        context.font = "700 9px Segoe UI, sans-serif";
+        context.textAlign = "left";
+        context.fillText(
+          `${lane.label.toUpperCase()} · ${lane.requiredOres} REQUIRED`,
+          28,
+          labelY + 15
+        );
+      }
+      context.setLineDash([]);
     }
 
     drawTutorialHighlights(context) {

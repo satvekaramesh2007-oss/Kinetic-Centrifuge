@@ -12,9 +12,24 @@
       });
     }
 
-    draw(context, state, player, level, width, centrifuge, oreManager, gearTrain, windSystem, tutorialGuide) {
+    draw(
+      context,
+      state,
+      player,
+      level,
+      width,
+      centrifuge,
+      oreManager,
+      gearTrain,
+      windSystem,
+      tutorialGuide,
+      visitedLaneTargets
+    ) {
+      const laneProgress = oreManager.getSummary().lanes;
+      const hasLanes = laneProgress.length > 0;
+      const verticalOffset = hasLanes ? 26 : 0;
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 350, 216);
+      context.fillRect(18, 18, 350, hasLanes ? 254 : 216);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -55,6 +70,18 @@
         destinationX += 51;
       }
 
+      if (hasLanes) {
+        laneProgress.forEach((lane, index) => {
+          context.fillStyle = index === 0 ? "#8de1cc" : "#ffd08a";
+          const targetStatus = visitedLaneTargets.has(lane.id) ? "VISITED" : "TARGET";
+          context.fillText(
+            `${lane.id.toUpperCase()} ${lane.collected}/${lane.required} ORE · BIN ${lane.delivered}/${lane.required} · ${targetStatus}`,
+            31,
+            120 + index * 13
+          );
+        });
+      }
+
       if (centrifuge) {
         const rpm = Math.round(centrifuge.angularVelocity * 60 / (Math.PI * 2));
         context.fillStyle = "#b7c8bf";
@@ -62,12 +89,12 @@
         context.fillText(
           `SPIN ${centrifuge.angularVelocity.toFixed(2)} rad/s · ${rpm} RPM · α ${centrifuge.angularAcceleration.toFixed(2)} rad/s²`,
           31,
-          122
+          122 + verticalOffset
         );
         context.fillText(
           `MOMENTUM ${centrifuge.rotationalMomentum.toFixed(2)} · WIND ${Math.round(centrifuge.windMomentum * 100)}%`,
           31,
-          137
+          137 + verticalOffset
         );
         context.fillStyle = centrifuge.stalled
           ? palette.ore
@@ -77,24 +104,27 @@
         context.fillText(
           `DRUMS ${centrifuge.alignedDrums}/${centrifuge.totalDrums} ALIGNED · ${Math.round(centrifuge.alignmentScore * 100)}% · ${centrifuge.motionState.toUpperCase()}`,
           31,
-          152
+          152 + verticalOffset
         );
         context.fillStyle = "#a9bfbd";
         context.font = "9px Segoe UI, sans-serif";
-        context.fillText(`GEARS ${gearTrain.getReadout()}`, 31, 169);
-        context.fillText(`TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`, 31, 181);
+        const gearReadout = hasLanes
+          ? `${gearTrain.isSynchronized ? "SYNC" : "ALIGNING"} · ${gearTrain.gears.length} LINKED GEARS`
+          : gearTrain.getReadout();
+        context.fillText(`GEARS ${gearReadout}`, 31, 169 + verticalOffset);
+        context.fillText(`TRANSFER LOAD ${gearTrain.inputLoadTorque.toFixed(2)} Nm`, 31, 181 + verticalOffset);
         const wind = windSystem.current;
         const windDirection = wind.direction > 0 ? "EAST" : "WEST";
         context.fillStyle = "#b7d8cb";
         context.fillText(
           `WIND ${windDirection} ${Math.round(wind.strength * 100)}% · GUST ${Math.round(wind.gust * 100)}%`,
           31,
-          197
+          197 + verticalOffset
         );
         context.fillStyle = "rgba(220, 233, 223, 0.2)";
-        context.fillRect(31, 204, 116, 4);
+        context.fillRect(31, 204 + verticalOffset, 116, 4);
         context.fillStyle = "#8cd8c2";
-        context.fillRect(31, 204, 116 * wind.strength, 4);
+        context.fillRect(31, 204 + verticalOffset, 116 * wind.strength, 4);
         const lullMessage = !wind.lullsEnabled
           ? "LULLS UNLOCK AFTER DRUM ALIGNMENT"
           : centrifuge.stalled
@@ -109,7 +139,7 @@
           : wind.lullWarning
             ? "#ffd78a"
             : "#91a89f";
-        context.fillText(lullMessage, 31, 220);
+        context.fillText(lullMessage, 31, 220 + verticalOffset);
       }
 
       if (tutorialGuide && !tutorialGuide.completed) {

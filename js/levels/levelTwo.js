@@ -17,83 +17,152 @@
       lullWarningDuration: 5,
       lullIntensity: 0.82
     }),
-    requiredOres: 2,
+    requiredOres: 5,
+    lanes: Object.freeze([
+      Object.freeze({
+        id: "upper",
+        label: "Upper pressure lane",
+        top: 220,
+        bottom: 390,
+        tint: "rgba(109, 224, 192, 0.07)",
+        color: "#6de0c0",
+        requiredOres: 2,
+        targetRingId: "pressure-upper-heavy-ring"
+      }),
+      Object.freeze({
+        id: "lower",
+        label: "Lower pressure lane",
+        top: 390,
+        bottom: 540,
+        tint: "rgba(255, 197, 109, 0.055)",
+        color: "#ffc56d",
+        requiredOres: 3,
+        targetRingId: "pressure-lower-heavy-ring"
+      })
+    ]),
     platforms: Object.freeze([
-      { x: 0, y: 490, width: 600, height: 80 },
+      { x: 0, y: 490, width: 650, height: 80 },
       { x: 720, y: 490, width: 390, height: 80 },
-      { x: 1260, y: 490, width: 420, height: 80 },
-      { x: 1840, y: 490, width: 410, height: 80 },
-      { x: 2410, y: 490, width: 490, height: 80 },
-      { x: 760, y: 390, width: 145, height: 18 },
-      { x: 980, y: 315, width: 160, height: 18 },
-      { x: 1320, y: 390, width: 150, height: 18 },
-      { x: 1560, y: 315, width: 150, height: 18 },
-      { x: 1940, y: 390, width: 150, height: 18 },
-      { x: 2180, y: 320, width: 150, height: 18 },
-      { x: 2500, y: 405, width: 150, height: 18 }
+      { x: 1180, y: 490, width: 420, height: 80 },
+      { x: 1670, y: 490, width: 430, height: 80 },
+      { x: 2170, y: 490, width: 730, height: 80 },
+      { x: 250, y: 380, width: 330, height: 18 },
+      { x: 650, y: 368, width: 320, height: 18 },
+      { x: 1030, y: 380, width: 330, height: 18 },
+      { x: 1420, y: 368, width: 330, height: 18 },
+      { x: 1810, y: 380, width: 330, height: 18 },
+      { x: 2200, y: 368, width: 300, height: 18 },
+      { x: 2560, y: 380, width: 340, height: 18 }
     ]),
     centrifuge: Object.freeze({ x: 450, y: 440, radius: 36 }),
     drums: Object.freeze([
-      { x: 865, y: 450, width: 76, height: 40, density: 3 },
-      { x: 1740, y: 450, width: 76, height: 40, density: 4 },
-      { x: 2300, y: 450, width: 76, height: 40, density: 2 }
+      { x: 670, y: 450, width: 76, height: 40, density: 1.8 },
+      { x: 1120, y: 450, width: 76, height: 40, density: 2.7 },
+      { x: 1680, y: 450, width: 76, height: 40, density: 3.4 },
+      { x: 2280, y: 450, width: 76, height: 40, density: 4.1 }
     ]),
     ores: Object.freeze([
-      { id: "pressure-quartz", type: "quartz", density: 1.45, x: 820, y: 355, value: 1, phase: 0.5 },
-      { id: "pressure-copper", type: "copper", density: 2.25, x: 1040, y: 280, value: 1, phase: 1.5 },
-      { id: "pressure-iron-a", type: "iron", density: 2.75, x: 1385, y: 355, value: 1, phase: 2.5 },
-      { id: "pressure-iron-b", type: "iron", density: 2.95, x: 2225, y: 285, value: 1, phase: 0.9 }
+      { id: "pressure-upper-quartz-a", laneId: "upper", type: "quartz", density: 1.4, x: 820, y: 335, value: 1, phase: 0.5 },
+      { id: "pressure-upper-copper-a", laneId: "upper", type: "copper", density: 2.15, x: 950, y: 325, value: 1, phase: 1.5 },
+      { id: "pressure-upper-iron-b", laneId: "upper", type: "iron", density: 3.25, x: 1470, y: 335, value: 1, phase: 2.5 },
+      { id: "pressure-upper-copper-b", laneId: "upper", type: "copper", density: 2.45, x: 1600, y: 325, value: 1, phase: 0.9 },
+      { id: "pressure-upper-quartz-c", laneId: "upper", type: "quartz", density: 1.62, x: 2070, y: 335, value: 1, phase: 1.1 },
+      { id: "pressure-upper-iron-c", laneId: "upper", type: "iron", density: 3.85, x: 2200, y: 325, value: 1, phase: 2.1 },
+      { id: "pressure-lower-quartz-a", laneId: "lower", type: "quartz", density: 1.55, x: 820, y: 435, value: 1, phase: 0.8 },
+      { id: "pressure-lower-copper-a", laneId: "lower", type: "copper", density: 2.35, x: 950, y: 435, value: 1, phase: 1.8 },
+      { id: "pressure-lower-iron-b", laneId: "lower", type: "iron", density: 2.9, x: 1470, y: 435, value: 1, phase: 2.8 },
+      { id: "pressure-lower-iron-b2", laneId: "lower", type: "iron", density: 3.75, x: 1600, y: 435, value: 1, phase: 0.6 },
+      { id: "pressure-lower-quartz-c", laneId: "lower", type: "quartz", density: 1.25, x: 2070, y: 435, value: 1, phase: 1.3 },
+      { id: "pressure-lower-copper-c", laneId: "lower", type: "copper", density: 2.45, x: 2200, y: 435, value: 1, phase: 2.3 }
     ]),
     rings: Object.freeze([
-      { id: "pressure-light-ring", destinationId: "light", x: 2530, y: 451, radius: 35, capacity: 2 },
-      { id: "pressure-medium-ring", destinationId: "medium", x: 2660, y: 451, radius: 35, capacity: 2 },
-      { id: "pressure-heavy-ring", destinationId: "heavy", x: 2790, y: 451, radius: 35, capacity: 2 }
+      { id: "pressure-upper-light-ring", laneId: "upper", laneLabel: "UPPER", destinationId: "light", x: 2500, y: 330, radius: 32, capacity: 2 },
+      { id: "pressure-upper-medium-ring", laneId: "upper", laneLabel: "UPPER", destinationId: "medium", x: 2610, y: 330, radius: 32, capacity: 2 },
+      { id: "pressure-upper-heavy-ring", laneId: "upper", laneLabel: "UPPER", laneTarget: true, destinationId: "heavy", x: 2720, y: 330, radius: 32, capacity: 2 },
+      { id: "pressure-lower-light-ring", laneId: "lower", laneLabel: "LOWER", destinationId: "light", x: 2500, y: 451, radius: 32, capacity: 2 },
+      { id: "pressure-lower-medium-ring", laneId: "lower", laneLabel: "LOWER", destinationId: "medium", x: 2610, y: 451, radius: 32, capacity: 2 },
+      { id: "pressure-lower-heavy-ring", laneId: "lower", laneLabel: "LOWER", laneTarget: true, destinationId: "heavy", x: 2720, y: 451, radius: 32, capacity: 2 }
     ]),
     gears: Object.freeze([
       {
-        id: "pressure-drive",
-        x: 1155,
-        y: 440,
-        radius: 25,
-        teeth: 25,
+        id: "pressure-main-drive",
+        x: 570,
+        y: 420,
+        radius: 23,
+        teeth: 24,
         inputSource: "centrifuge",
         inputRatio: 1,
         direction: 1
       },
       {
-        id: "pressure-idler",
-        x: 1200,
-        y: 440,
+        id: "pressure-main-idler",
+        x: 615,
+        y: 420,
         radius: 18,
         teeth: 18,
-        drivenBy: "pressure-drive",
+        drivenBy: "pressure-main-drive",
         connectionType: "external"
       },
       {
-        id: "pressure-belt-drive",
-        x: 1775,
-        y: 440,
-        radius: 28,
-        teeth: 28,
-        drivenBy: "pressure-idler",
+        id: "pressure-splitter",
+        x: 720,
+        y: 420,
+        radius: 22,
+        teeth: 22,
+        drivenBy: "pressure-main-idler",
+        connectionType: "belt"
+      },
+      {
+        id: "pressure-upper-drive",
+        x: 1320,
+        y: 330,
+        radius: 24,
+        teeth: 24,
+        drivenBy: "pressure-splitter",
+        connectionType: "crossed-belt",
+        ringConnections: [
+          { ringId: "pressure-upper-light-ring", ratio: 0.62, direction: 1 }
+        ]
+      },
+      {
+        id: "pressure-lower-drive",
+        x: 1320,
+        y: 430,
+        radius: 22,
+        teeth: 22,
+        drivenBy: "pressure-splitter",
         connectionType: "belt",
         ringConnections: [
-          { ringId: "pressure-light-ring", ratio: 0.7, direction: 1 }
+          { ringId: "pressure-lower-light-ring", ratio: 0.62, direction: 1 }
         ]
       }
     ]),
     ringLinks: Object.freeze([
       {
-        sourceRingId: "pressure-light-ring",
-        ringId: "pressure-medium-ring",
-        ratio: 0.8,
+        sourceRingId: "pressure-upper-light-ring",
+        ringId: "pressure-upper-medium-ring",
+        ratio: 1.05,
+        connectionType: "external",
+        direction: 1
+      },
+      {
+        sourceRingId: "pressure-upper-medium-ring",
+        ringId: "pressure-upper-heavy-ring",
+        ratio: 0.95,
+        connectionType: "external",
+        direction: 1
+      },
+      {
+        sourceRingId: "pressure-lower-light-ring",
+        ringId: "pressure-lower-medium-ring",
+        ratio: 0.9,
         connectionType: "belt",
         direction: 1
       },
       {
-        sourceRingId: "pressure-medium-ring",
-        ringId: "pressure-heavy-ring",
-        ratio: 1.25,
+        sourceRingId: "pressure-lower-medium-ring",
+        ringId: "pressure-lower-heavy-ring",
+        ratio: 1.1,
         connectionType: "crossed-belt",
         direction: 1
       }

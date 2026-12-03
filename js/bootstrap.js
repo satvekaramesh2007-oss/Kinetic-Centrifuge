@@ -221,7 +221,83 @@
       wind.particleCount >= 0;
   }
 
-  function isValidLevel(level, canvasWidth, gameConfig) {
+  function isValidLaneConfiguration(level, canvasHeight, gameConfig) {
+    if (level.lanes === undefined) {
+      return level.ores.every((ore) => !ore.laneId) &&
+        level.rings.every((ring) => !ring.laneId);
+    }
+    if (!Array.isArray(level.lanes) || level.lanes.length < 2) {
+      return false;
+    }
+
+    const laneIds = new Set(level.lanes.map((lane) => lane && lane.id));
+    if (laneIds.size !== level.lanes.length) {
+      return false;
+    }
+    const ringById = new Map(level.rings.map((ring) => [ring.id, ring]));
+    const ringAssignments = new Set();
+    let requiredOres = 0;
+    for (const lane of level.lanes) {
+      if (!lane ||
+          typeof lane.id !== "string" ||
+          lane.id.length === 0 ||
+          typeof lane.label !== "string" ||
+          lane.label.length === 0 ||
+          !Number.isFinite(lane.top) ||
+          !Number.isFinite(lane.bottom) ||
+          lane.top < 0 ||
+          lane.bottom <= lane.top ||
+          lane.bottom > canvasHeight ||
+          typeof lane.color !== "string" ||
+          typeof lane.tint !== "string" ||
+          !Number.isInteger(lane.requiredOres) ||
+          lane.requiredOres <= 0 ||
+          typeof lane.targetRingId !== "string") {
+        return false;
+      }
+
+      const laneOres = level.ores.filter((ore) => ore.laneId === lane.id);
+      const laneRings = level.rings.filter((ring) => ring.laneId === lane.id);
+      const targetRing = ringById.get(lane.targetRingId);
+      if (laneOres.length < lane.requiredOres ||
+          laneRings.length === 0 ||
+          !targetRing ||
+          targetRing.laneId !== lane.id ||
+          targetRing.laneTarget !== true ||
+          !laneOres.every((ore) =>
+            ore.y - (ore.radius || 10) >= lane.top &&
+            ore.y + (ore.radius || 10) <= lane.bottom
+          )) {
+        return false;
+      }
+
+      for (const ore of laneOres) {
+        const destination = gameConfig.oreDestinations.find((candidate) =>
+          ore.density >= candidate.minDensity &&
+          (candidate.maxDensity === null || ore.density < candidate.maxDensity)
+        );
+        if (!destination ||
+            !laneRings.some((ring) => ring.destinationId === destination.id)) {
+          return false;
+        }
+      }
+
+      for (const ring of laneRings) {
+        const assignmentKey = `${lane.id}:${ring.destinationId}`;
+        if (ringAssignments.has(assignmentKey)) {
+          return false;
+        }
+        ringAssignments.add(assignmentKey);
+      }
+      requiredOres += lane.requiredOres;
+    }
+
+    return level.ores.every((ore) => laneIds.has(ore.laneId)) &&
+      level.rings.every((ring) => laneIds.has(ring.laneId)) &&
+      requiredOres === level.requiredOres;
+  }
+
+  function isValidLevel(level, canvasWidth, canvasHeight, gameConfig) {
     return Boolean(
       level &&
       typeof level.name === "string" &&
@@ -270,7 +346,8 @@
       isValidWind(level.wind, gameConfig) &&
       Number.isInteger(level.requiredOres) &&
       level.requiredOres >= 0 &&
-      level.requiredOres <= level.ores.length
+      level.requiredOres <= level.ores.length &&
+      isValidLaneConfiguration(level, canvasHeight, gameConfig)
     );
   }
 
@@ -414,7 +491,8 @@
           });
         }
         for (const levelName of ["levelOne", "levelTwo"]) {
-          if (modules[levelName] && !isValidLevel(modules[levelName], canvasConfig.width, modules.config)) {
+          if (modules[levelName] &&
+              !isValidLevel(modules[levelName], canvasConfig.width, canvasConfig.height, modules.config)) {
             errors.push({
               component: `config.${levelName}`,
               reason: "Level data is incomplete or does not meet the game configuration."

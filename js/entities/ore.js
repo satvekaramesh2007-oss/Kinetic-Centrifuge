@@ -46,6 +46,7 @@
       this.destinationColor = destination.color;
       this.x = options.x;
       this.y = options.y;
+      this.laneId = options.laneId || null;
       this.position = { x: this.x, y: this.y };
       this.radius = options.radius || 10;
       this.value = options.value === undefined ? 1 : options.value;

@@ -28,6 +28,9 @@
         phaseStiffness: gearConfig.phaseStiffness
       });
       this.id = options.id;
+      this.laneId = options.laneId || null;
+      this.laneLabel = options.laneLabel || null;
+      this.laneTarget = options.laneTarget === true;
       this.destinationId = destination.id;
       this.destinationLabel = destination.label;
       this.destinationColor = destination.color;
@@ -46,6 +49,8 @@
       let reason = "accepted";
       if (this.receivedOreIds.has(ore.id)) {
         reason = "duplicate";
+      } else if (ore.laneId !== this.laneId) {
+        reason = "wrong-lane";
       } else if (ore.destinationId !== this.destinationId) {
         reason = "wrong-destination";
       } else if (!ore.separated) {
@@ -151,9 +156,19 @@
       context.fillStyle = rejected ? "#ff9c8b" : "#eaf4ea";
       context.font = "600 9px Segoe UI, sans-serif";
       context.textAlign = "center";
+      if (this.laneLabel) {
+        context.fillStyle = this.destinationColor;
+        context.fillText(
+          `${this.laneLabel} ${this.laneTarget ? "TARGET" : "LANE"}`,
+          x,
+          this.y - this.radius - 19
+        );
+      }
       context.fillText(
         this.feedback === "accepted"
           ? "ACCEPTED"
+          : this.feedback === "wrong-lane"
+            ? "WRONG LANE"
           : this.feedback === "wrong-destination"
             ? "WRONG ORE"
             : this.feedback === "capacity"
