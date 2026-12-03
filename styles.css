@@ -74,7 +74,13 @@ canvas {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
+  cursor: crosshair;
   touch-action: none;
+}
+
+canvas:focus-visible {
+  outline: 2px solid #6de0c0;
+  outline-offset: -3px;
 }
 
 .game-footer {

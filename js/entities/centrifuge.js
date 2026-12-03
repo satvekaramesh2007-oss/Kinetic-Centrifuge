@@ -12,6 +12,8 @@
       this.charge = 0;
       this.active = false;
       this.rotation = 0;
+      this.selected = false;
+      this.hovered = false;
     }
 
     canEngage(player) {
@@ -20,12 +22,29 @@
       return Math.hypot(centerX - this.x, centerY - this.y) < config.interactionRadius;
     }
 
+    containsPoint(x, y) {
+      return Math.hypot(x - this.x, y - this.y) <= this.radius + 25;
+    }
+
     update(deltaTime) {
       this.rotation += deltaTime * (this.active ? 4 + this.charge * 9 : 0.55);
     }
 
     draw(context, cameraX, player) {
       const x = this.x - cameraX;
+      const highlighted = this.active || this.selected || this.hovered;
+      if (highlighted) {
+        context.fillStyle = this.active ? "rgba(255, 197, 109, 0.17)" : "rgba(109, 224, 192, 0.12)";
+        context.beginPath();
+        context.arc(x, this.y, this.radius + 23, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = this.active ? palette.ore : palette.accent;
+        context.lineWidth = 2;
+        context.beginPath();
+        context.arc(x, this.y, this.radius + 20, 0, Math.PI * 2);
+        context.stroke();
+      }
+
       context.fillStyle = "#354a4c";
       context.fillRect(x - 52, this.y + 20, 104, 30);
       context.fillStyle = "#91a89f";
@@ -54,7 +73,7 @@
       context.arc(x, this.y, 5, 0, Math.PI * 2);
       context.fill();
 
-      if (player.charging || (this.canEngage(player) && player.launchCooldown <= 0)) {
+      if (player.charging || ((this.canEngage(player) || highlighted) && player.launchCooldown <= 0)) {
         context.fillStyle = "rgba(8, 20, 23, 0.72)";
         context.fillRect(x - 42, this.y - 75, 84, 10);
         context.fillStyle = palette.ore;
@@ -62,7 +81,14 @@
         context.fillStyle = "#eef4e9";
         context.font = "600 12px Segoe UI, sans-serif";
         context.textAlign = "center";
-        context.fillText(player.charging ? "WINDING" : "HOLD E", x, this.y - 88);
+        const prompt = player.charging
+          ? "WINDING"
+          : this.canEngage(player)
+            ? "HOLD E OR CLICK"
+            : this.selected
+              ? "MOVE CLOSER"
+              : "CLICK TO SELECT";
+        context.fillText(prompt, x, this.y - 88);
       }
     }
   }

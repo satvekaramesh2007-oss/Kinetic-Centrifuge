@@ -51,7 +51,8 @@
         this.centrifuge,
         this.input,
         deltaTime,
-        (message) => this.state.setStatus(message)
+        (message) => this.state.setStatus(message),
+        this.state.cameraX
       );
       this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);
       this.physics.update(
@@ -61,6 +62,7 @@
         deltaTime,
         this.level.worldWidth
       );
+      this.player.updateAnimation(deltaTime);
 
       for (const ore of this.ores) {
         ore.update(this.player, this.collisionManager, this.eventBus, deltaTime);

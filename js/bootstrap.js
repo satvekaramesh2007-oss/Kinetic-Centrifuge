@@ -168,7 +168,7 @@
       const canvasConfig = modules.config.canvas;
       const eventBus = new modules.EventBus();
       const state = new modules.GameState(eventBus);
-      input = new modules.InputManager();
+      input = new modules.InputManager(canvas);
       const collisions = new modules.CollisionManager();
       const physics = new modules.PhysicsSystem(collisions);
       hud = new modules.HUD(statusElement, eventBus);
