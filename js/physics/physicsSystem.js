@@ -14,6 +14,7 @@
       if (player.charging || player.locked) {
         return;
       }
+      player.launchClearanceTimer = Math.max(0, player.launchClearanceTimer - deltaTime);
 
       const wasGrounded = player.grounded;
       if (input.wasPressed(" ") || input.wasPressed("arrowup") || input.wasPressed("w")) {
@@ -58,6 +59,7 @@
       player.velocity.x = Math.max(-player.speedLimit, Math.min(player.speedLimit, player.velocity.x));
       player.velocity.y = Math.min(config.maxFallSpeed, player.velocity.y + config.gravity * deltaTime);
       player.grounded = false;
+      const horizontalVelocityBeforeCollision = player.velocity.x;
       const collisions = this.collisionManager.move(player, player.velocity, solids, deltaTime);
       player.grounded = collisions.grounded;
       player.justLanded = !wasGrounded && collisions.grounded;
@@ -65,7 +67,11 @@
         ? config.landingAnimationTime
         : Math.max(0, player.landingTimer - deltaTime);
       if (collisions.hitWallLeft || collisions.hitWallRight) {
-        player.speedLimit = config.maxSpeed;
+        if (player.launchClearanceTimer > 0 && player.velocity.y < 0) {
+          player.velocity.x = horizontalVelocityBeforeCollision;
+        } else {
+          player.speedLimit = config.maxSpeed;
+        }
       }
       const maxX = Math.max(0, worldWidth - player.width);
       if (player.x < 0) {

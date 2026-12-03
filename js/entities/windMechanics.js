@@ -120,6 +120,7 @@
         player.velocity.y = -(config.launchSpeedY + power * config.launchSpeedYBonus);
         player.speedLimit = Math.max(physicsConfig.maxSpeed, Math.abs(player.velocity.x));
         player.grounded = false;
+        player.launchClearanceTimer = 0.12;
         player.launchCooldown = config.launchCooldown;
         centrifuge.active = false;
         this.active = false;

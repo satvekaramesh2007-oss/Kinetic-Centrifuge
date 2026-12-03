@@ -20,6 +20,7 @@
       this.charging = false;
       this.locked = false;
       this.launchCooldown = 0;
+      this.launchClearanceTimer = 0;
       this.jumpBufferTimer = 0;
       this.coyoteTimer = 0;
       this.landingTimer = 0;
