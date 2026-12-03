@@ -3,7 +3,7 @@
 
   window.KineticCentrifuge.register("config", Object.freeze({
     canvas: Object.freeze({ width: 960, height: 540, pixelRatioLimit: 2 }),
-    world: Object.freeze({ height: 540, fallResetY: 780 }),
+    world: Object.freeze({ height: 540, topBoundary: 0, fallResetY: 780 }),
     physics: Object.freeze({
       gravity: 1800,
       groundAcceleration: 2100,
@@ -12,7 +12,11 @@
       airFriction: 260,
       maxSpeed: 430,
       maxFallSpeed: 1200,
-      jumpVelocity: -690
+      jumpVelocity: -690,
+      jumpBufferTime: 0.12,
+      coyoteTime: 0.1,
+      landingAnimationTime: 0.12,
+      momentumDecay: 260
     }),
     player: Object.freeze({ width: 28, height: 48 }),
     centrifuge: Object.freeze({

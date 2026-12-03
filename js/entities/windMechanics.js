@@ -1,16 +1,30 @@
 (() => {
   "use strict";
 
-  const { centrifuge: config } = window.KineticCentrifuge.require("config");
+  const { centrifuge: config, physics: physicsConfig } = window.KineticCentrifuge.require("config");
 
   class WindMechanics {
     constructor(eventBus) {
       this.eventBus = eventBus;
       this.active = false;
       this.control = null;
+      this.cancelledTimer = 0;
     }
 
     update(player, centrifuge, input, deltaTime, setStatus, cameraX) {
+      this.cancelledTimer = Math.max(0, this.cancelledTimer - deltaTime);
+      if (this.active && input.wasCancelled()) {
+        this.active = false;
+        this.control = null;
+        this.cancelledTimer = 1.2;
+        player.charging = false;
+        centrifuge.active = false;
+        centrifuge.charge = 0;
+        setStatus("Centrifuge winding cancelled.");
+        this.eventBus.emit("centrifuge:cancelled", centrifuge);
+        return;
+      }
+
       const pointer = input.pointerWorldPosition(cameraX);
       centrifuge.hovered = Boolean(pointer && centrifuge.containsPoint(pointer.x, pointer.y));
       const clickedCentrifuge = Boolean(
@@ -37,6 +51,7 @@
           player.charging = true;
           player.velocity.x = 0;
           player.velocity.y = 0;
+          player.speedLimit = physicsConfig.maxSpeed;
           centrifuge.active = true;
           centrifuge.selected = true;
           centrifuge.charge = 0;
@@ -62,6 +77,7 @@
         player.charging = false;
         player.velocity.x = config.launchSpeedX + power * config.launchSpeedXBonus;
         player.velocity.y = -(config.launchSpeedY + power * config.launchSpeedYBonus);
+        player.speedLimit = Math.max(physicsConfig.maxSpeed, Math.abs(player.velocity.x));
         player.grounded = false;
         player.launchCooldown = config.launchCooldown;
         centrifuge.active = false;

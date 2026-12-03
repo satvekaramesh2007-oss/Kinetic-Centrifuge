@@ -99,10 +99,12 @@
         this.onRestart(this.levelIndex, "You fell! Try another run.");
         return;
       }
-      if (!this.player.charging && this.player.launchCooldown <= 0 && this.centrifuge.canEngage(this.player)) {
-        this.state.setStatus("Hold E to wind the centrifuge, release to launch.");
-      } else if (!this.player.charging && this.state.status.startsWith("Hold E")) {
-        this.state.setStatus(`${this.level.name}: build momentum and collect ore.`);
+      if (this.windMechanics.cancelledTimer <= 0) {
+        if (!this.player.charging && this.player.launchCooldown <= 0 && this.centrifuge.canEngage(this.player)) {
+          this.state.setStatus("Hold E to wind the centrifuge, release to launch.");
+        } else if (!this.player.charging && this.state.status.startsWith("Hold E")) {
+          this.state.setStatus(`${this.level.name}: build momentum and collect ore.`);
+        }
       }
 
       const targetCameraX = Math.max(

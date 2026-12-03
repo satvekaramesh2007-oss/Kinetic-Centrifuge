@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const { player: playerConfig } = window.KineticCentrifuge.require("config");
+  const { physics: physicsConfig, player: playerConfig } = window.KineticCentrifuge.require("config");
   const { palette } = window.KineticCentrifuge.require("assets");
 
   class Player {
@@ -15,10 +15,15 @@
       this.x = start.x;
       this.y = start.y;
       this.velocity = { x: 0, y: 0 };
+      this.speedLimit = physicsConfig.maxSpeed;
       this.grounded = false;
       this.charging = false;
       this.locked = false;
       this.launchCooldown = 0;
+      this.jumpBufferTimer = 0;
+      this.coyoteTimer = 0;
+      this.landingTimer = 0;
+      this.justLanded = false;
       this.animationState = "idle";
       this.animationTime = 0;
       this.animationClock = 0;
@@ -34,6 +39,8 @@
         nextState = "interact";
       } else if (!this.grounded) {
         nextState = this.velocity.y < 0 ? "jump" : "fall";
+      } else if (this.landingTimer > 0) {
+        nextState = "land";
       } else if (Math.abs(this.velocity.x) > 24) {
         nextState = "run";
       }
@@ -51,7 +58,8 @@
       const bob = this.animationState === "idle" ? Math.sin(this.animationClock * 2.8) * 1.2 : 0;
       const stride = this.animationState === "run" ? Math.sin(this.animationTime * 13) : 0;
       const centerX = x + this.width / 2;
-      const bodyTop = this.y + 11 + bob;
+      const squash = this.animationState === "land" ? 3 : 0;
+      const bodyTop = this.y + 11 + bob + squash;
       const legSwing = stride * 5;
       const armSwing = stride * 4;
 
@@ -92,9 +100,9 @@
 
       context.fillStyle = this.charging ? palette.ore : palette.player;
       context.beginPath();
-      context.arc(centerX, this.y + 9 + bob, 9, 0, Math.PI * 2);
+      context.arc(centerX, this.y + 9 + bob + squash, 9, 0, Math.PI * 2);
       context.fill();
-      context.fillRect(x + 5, bodyTop + 4, this.width - 10, 19);
+      context.fillRect(x + 5, bodyTop + 4, this.width - 10, this.animationState === "land" ? 16 : 19);
       context.fillStyle = palette.accent;
       context.fillRect(x + 8, this.y + 7 + bob, this.width - 16, 4);
       context.fillStyle = "#24383b";
@@ -104,7 +112,12 @@
       context.strokeStyle = this.charging ? palette.ore : "#c5d5c9";
       context.lineWidth = 5;
       context.beginPath();
-      if (this.animationState === "jump") {
+      if (this.animationState === "land") {
+        context.moveTo(x + 10, this.y + 39);
+        context.lineTo(x + 7, this.y + 43);
+        context.moveTo(x + 18, this.y + 39);
+        context.lineTo(x + 21, this.y + 43);
+      } else if (this.animationState === "jump") {
         context.moveTo(x + 10, this.y + 39);
         context.lineTo(x + 7, this.y + 44);
         context.moveTo(x + 18, this.y + 39);

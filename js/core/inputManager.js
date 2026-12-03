@@ -16,6 +16,7 @@
       this.pointerPressed = false;
       this.pointerReleased = false;
       this.pointerId = null;
+      this.cancelled = false;
       this.handleKeyDown = this.handleKeyDown.bind(this);
       this.handleKeyUp = this.handleKeyUp.bind(this);
       this.handleBlur = this.handleBlur.bind(this);
@@ -58,6 +59,9 @@
     }
 
     handleBlur() {
+      if (this.down.size > 0 || this.pointerDown) {
+        this.cancelled = true;
+      }
       for (const key of this.down) {
         this.released.add(key);
       }
@@ -129,6 +133,10 @@
       return this.pointerReleased;
     }
 
+    wasCancelled() {
+      return this.cancelled;
+    }
+
     pointerWorldPosition(cameraX) {
       if (!this.pointerInside) {
         return null;
@@ -153,6 +161,7 @@
       this.released.clear();
       this.pointerPressed = false;
       this.pointerReleased = false;
+      this.cancelled = false;
     }
 
     destroy() {
@@ -169,6 +178,7 @@
       this.down.clear();
       this.pressed.clear();
       this.released.clear();
+      this.cancelled = false;
     }
   }
 
