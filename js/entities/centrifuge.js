@@ -10,19 +10,37 @@
 
   class Centrifuge {
     constructor(options) {
+      const initialAngularVelocity = options.initialAngularVelocity === undefined
+        ? 0
+        : options.initialAngularVelocity;
+      const initialWindMomentum = options.initialWindMomentum === undefined
+        ? 0
+        : options.initialWindMomentum;
+      const initialRotationPhase = options.initialRotationPhase === undefined
+        ? 0
+        : options.initialRotationPhase;
+      if (!Number.isFinite(initialAngularVelocity) ||
+          initialAngularVelocity < 0 ||
+          initialAngularVelocity > config.maxAngularSpeed ||
+          !Number.isFinite(initialWindMomentum) ||
+          initialWindMomentum < 0 ||
+          initialWindMomentum > config.maxWindMomentum ||
+          !Number.isFinite(initialRotationPhase)) {
+        throw new RangeError("Centrifuge initial rotation and wind settings are invalid.");
+      }
       this.x = options.x;
       this.y = options.y;
       this.radius = options.radius || 36;
       this.charge = 0;
-      this.windMomentum = 0;
+      this.windMomentum = initialWindMomentum;
       this.playerMomentum = 0;
       this.active = false;
       this.inputEffort = 0;
-      this.rotation = 0;
-      this.rotationPhase = 0;
-      this.angularVelocity = 0;
+      this.rotationPhase = initialRotationPhase;
+      this.rotation = this.rotationPhase % (Math.PI * 2);
+      this.angularVelocity = initialAngularVelocity;
       this.angularAcceleration = 0;
-      this.rotationalMomentum = 0;
+      this.rotationalMomentum = config.inertia * initialAngularVelocity;
       this.externalLoadTorque = 0;
       this.environmentalWindTorque = 0;
       this.alignmentTargetPhase = config.alignmentTargetPhase;

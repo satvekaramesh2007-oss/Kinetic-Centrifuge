@@ -232,6 +232,16 @@
       level.centrifuge &&
       Number.isFinite(level.centrifuge.x) &&
       Number.isFinite(level.centrifuge.y) &&
+      (level.centrifuge.initialAngularVelocity === undefined ||
+        (Number.isFinite(level.centrifuge.initialAngularVelocity) &&
+          level.centrifuge.initialAngularVelocity >= 0 &&
+          level.centrifuge.initialAngularVelocity <= gameConfig.centrifuge.maxAngularSpeed)) &&
+      (level.centrifuge.initialWindMomentum === undefined ||
+        (Number.isFinite(level.centrifuge.initialWindMomentum) &&
+          level.centrifuge.initialWindMomentum >= 0 &&
+          level.centrifuge.initialWindMomentum <= gameConfig.centrifuge.maxWindMomentum)) &&
+      (level.centrifuge.initialRotationPhase === undefined ||
+        Number.isFinite(level.centrifuge.initialRotationPhase)) &&
       Array.isArray(level.platforms) &&
       Array.isArray(level.drums) &&
       Array.isArray(level.ores) &&
