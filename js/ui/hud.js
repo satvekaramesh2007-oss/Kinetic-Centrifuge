@@ -14,7 +14,7 @@
 
     draw(context, state, player, level, width, centrifuge, oreManager, gearTrain, windSystem) {
       context.fillStyle = "rgba(9, 20, 24, 0.72)";
-      context.fillRect(18, 18, 350, 210);
+      context.fillRect(18, 18, 350, 216);
       context.textAlign = "left";
       context.fillStyle = palette.text;
       context.font = "600 13px Segoe UI, sans-serif";
@@ -95,6 +95,19 @@
         context.fillRect(31, 204, 116, 4);
         context.fillStyle = "#8cd8c2";
         context.fillRect(31, 204, 116 * wind.strength, 4);
+        const lullMessage = centrifuge.stalled
+          ? "STALLED · HOLD E; USE A/D TO ALIGN"
+          : wind.lullActive
+            ? `WIND LULL ${wind.lullSecondsRemaining.toFixed(1)}s · HOLD E, ALIGN A/D`
+            : wind.lullWarning
+              ? `LULL IN ${wind.lullStartsIn.toFixed(1)}s · KEEP SPINNING`
+              : `NEXT LULL IN ${Math.ceil(wind.lullStartsIn)}s`;
+        context.fillStyle = centrifuge.stalled || wind.lullActive
+          ? palette.ore
+          : wind.lullWarning
+            ? "#ffd78a"
+            : "#91a89f";
+        context.fillText(lullMessage, 31, 220);
       }
 
       if (state.won) {

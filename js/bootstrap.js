@@ -205,6 +205,17 @@
       wind.environmentalTorque >= 0 &&
       Number.isFinite(wind.momentumGainScale) &&
       wind.momentumGainScale >= 0 &&
+      isPositiveFiniteNumber(wind.lullFirstDelay) &&
+      isPositiveFiniteNumber(wind.lullInterval) &&
+      isPositiveFiniteNumber(wind.lullDuration) &&
+      wind.lullDuration < wind.lullInterval &&
+      isPositiveFiniteNumber(wind.lullWarningDuration) &&
+      wind.lullWarningDuration < wind.lullInterval - wind.lullDuration &&
+      Number.isFinite(wind.lullIntensity) &&
+      wind.lullIntensity >= 0 &&
+      wind.lullIntensity <= 1 &&
+      isPositiveFiniteNumber(wind.lullFadeDuration) &&
+      wind.lullFadeDuration * 2 < wind.lullDuration &&
       Number.isInteger(wind.particleCount) &&
       wind.particleCount >= 0;
   }
@@ -334,10 +345,15 @@
           });
         }
         if (!modules.config.centrifuge ||
-            !isPositiveFiniteNumber(modules.config.centrifuge.minimumCentrifugalForce)) {
+            !isPositiveFiniteNumber(modules.config.centrifuge.minimumCentrifugalForce) ||
+            !isPositiveFiniteNumber(modules.config.centrifuge.minOperatingSpeed) ||
+            !isPositiveFiniteNumber(modules.config.centrifuge.lullStallSpeed) ||
+            modules.config.centrifuge.lullStallSpeed >= modules.config.centrifuge.minOperatingSpeed ||
+            !isPositiveFiniteNumber(modules.config.centrifuge.lullStallDuration) ||
+            !isPositiveFiniteNumber(modules.config.centrifuge.lullStallRecoveryRate)) {
           errors.push({
-            component: "config.centrifuge.minimumCentrifugalForce",
-            reason: "Minimum centrifugal force must be a positive finite number."
+            component: "config.centrifuge",
+            reason: "Minimum centrifugal force and wind-lull stall settings must be positive finite numbers."
           });
         }
         if (!modules.config.gearTrain ||

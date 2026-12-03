@@ -68,9 +68,9 @@
         this.gearTrain.inputLoadTorque,
         this.windSystem.current
       );
-      if (this.windMechanics.active && this.centrifuge.stalled) {
-        this.state.setStatus("Centrifuge stalled — use A/D to align the drums while winding.");
-      } else if (this.state.status.startsWith("Centrifuge stalled")) {
+      if (this.centrifuge.stalled && !this.state.status.startsWith("Centrifuge stalled")) {
+        this.state.setStatus("Centrifuge stalled in the wind lull — hold E at the crank; use A/D to align if needed.");
+      } else if (!this.centrifuge.stalled && this.state.status.startsWith("Centrifuge stalled")) {
         this.state.setStatus("Centrifuge recovered — keep winding to reach operating speed.");
       }
       this.player.launchCooldown = Math.max(0, this.player.launchCooldown - deltaTime);

@@ -46,21 +46,26 @@
             setStatus("Centrifuge selected — move closer to operate it.");
           }
         } else {
+          const wasStalled = centrifuge.stalled;
           this.active = true;
           this.control = clickedCentrifuge ? "pointer" : "keyboard";
           player.charging = true;
           centrifuge.playerMomentum = Math.min(1, Math.abs(player.velocity.x) / physicsConfig.maxSpeed);
-          centrifuge.stalled = false;
-          centrifuge.stallTimer = 0;
+          if (!wasStalled) {
+            centrifuge.stallTimer = 0;
+          }
+          centrifuge.stalled = wasStalled;
           player.velocity.x = 0;
           player.velocity.y = 0;
           player.speedLimit = physicsConfig.maxSpeed;
           centrifuge.active = true;
           centrifuge.selected = true;
           centrifuge.charge = 0;
-          setStatus(this.control === "pointer"
-            ? "Crank engaged — A/D align drums; release to launch!"
-            : "Crank engaged — A/D align drums; release E to launch!");
+          setStatus(wasStalled
+            ? "Crank engaged — keep winding; use A/D to align if needed."
+            : this.control === "pointer"
+              ? "Crank engaged — A/D align drums; release to launch!"
+              : "Crank engaged — A/D align drums; release E to launch!");
           this.eventBus.emit("centrifuge:engaged", centrifuge);
         }
       }

@@ -10,7 +10,12 @@
       gustIntensity: 0.46,
       gustPeriod: 6.4,
       directionPeriod: 9.5,
-      phaseOffset: 2.1
+      phaseOffset: 2.1,
+      lullFirstDelay: 18,
+      lullInterval: 27,
+      lullDuration: 10,
+      lullWarningDuration: 5,
+      lullIntensity: 0.82
     }),
     requiredOres: 2,
     platforms: Object.freeze([

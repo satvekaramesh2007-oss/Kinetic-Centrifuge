@@ -83,7 +83,10 @@
             (!Number.isFinite(wind.strength) ||
              wind.strength < 0 ||
              wind.strength > 1 ||
-             (wind.direction !== 1 && wind.direction !== -1)))) {
+             (wind.direction !== 1 && wind.direction !== -1) ||
+             (wind.lull !== undefined &&
+               (!Number.isFinite(wind.lull) || wind.lull < 0 || wind.lull > 1)) ||
+             (wind.lullActive !== undefined && typeof wind.lullActive !== "boolean")))) {
         throw new RangeError("Centrifuge update requires a finite load and valid wind state.");
       }
       this.externalLoadTorque = externalLoadTorque;
@@ -129,12 +132,27 @@
         this.angularAcceleration = 0;
       }
 
-      if (this.angularVelocity < config.minOperatingSpeed && this.active) {
-        this.stallTimer += deltaTime;
-        this.stalled = this.stallTimer >= config.stallTimeout;
-      } else if (this.angularVelocity >= config.minOperatingSpeed || !this.active) {
-        this.stallTimer = 0;
-        this.stalled = false;
+      const lullActive = Boolean(wind && wind.lullActive && wind.lull > 0);
+      if (this.active && effort > 0) {
+        this.stallTimer = Math.max(
+          0,
+          this.stallTimer - config.lullStallRecoveryRate * effort * deltaTime
+        );
+        if (this.stalled &&
+            this.stallTimer <= 0 &&
+            this.angularVelocity >= config.minOperatingSpeed) {
+          this.stalled = false;
+        }
+      } else if (lullActive && this.angularVelocity <= config.lullStallSpeed) {
+        this.stallTimer = Math.min(
+          config.lullStallDuration,
+          this.stallTimer + deltaTime * (0.5 + wind.lull * 0.5)
+        );
+        if (this.stallTimer >= config.lullStallDuration) {
+          this.stalled = true;
+        }
+      } else if (!this.stalled) {
+        this.stallTimer = Math.max(0, this.stallTimer - deltaTime * 0.5);
       }
 
       this.rotationalMomentum = config.inertia * this.angularVelocity;

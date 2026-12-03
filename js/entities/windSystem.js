@@ -25,6 +25,12 @@
         "phaseOffset",
         "environmentalTorque",
         "momentumGainScale",
+        "lullFirstDelay",
+        "lullInterval",
+        "lullDuration",
+        "lullWarningDuration",
+        "lullIntensity",
+        "lullFadeDuration",
         "particleCount"
       ]) {
         if (!Number.isFinite(this.settings[property])) {
@@ -41,6 +47,15 @@
           this.settings.directionTransitionDuration * 2 >= this.settings.directionPeriod ||
           this.settings.environmentalTorque < 0 ||
           this.settings.momentumGainScale < 0 ||
+          this.settings.lullFirstDelay <= 0 ||
+          this.settings.lullInterval <= this.settings.lullDuration ||
+          this.settings.lullDuration <= 0 ||
+          this.settings.lullWarningDuration <= 0 ||
+          this.settings.lullWarningDuration >= this.settings.lullInterval - this.settings.lullDuration ||
+          this.settings.lullIntensity < 0 ||
+          this.settings.lullIntensity > 1 ||
+          this.settings.lullFadeDuration <= 0 ||
+          this.settings.lullFadeDuration * 2 >= this.settings.lullDuration ||
           !Number.isInteger(this.settings.particleCount) ||
           this.settings.particleCount < 0) {
         throw new RangeError("Wind settings are outside their supported ranges.");
@@ -50,7 +65,12 @@
       this.current = {
         strength: 0,
         direction: 1,
-        gust: 0
+        gust: 0,
+        lull: 0,
+        lullActive: false,
+        lullWarning: false,
+        lullStartsIn: this.settings.lullFirstDelay,
+        lullSecondsRemaining: 0
       };
       this.update(0);
     }
@@ -71,6 +91,25 @@
       ) / this.settings.directionTransitionDuration;
       const transitionStrength = smoothStep(clamp(transitionProgress, 0, 1));
 
+      const timeSinceFirstLull = this.time - this.settings.lullFirstDelay;
+      const lullCycleTime = timeSinceFirstLull < 0
+        ? -1
+        : timeSinceFirstLull % this.settings.lullInterval;
+      const lullActive = lullCycleTime >= 0 && lullCycleTime < this.settings.lullDuration;
+      const lullSecondsRemaining = lullActive
+        ? this.settings.lullDuration - lullCycleTime
+        : 0;
+      const lullStartsIn = timeSinceFirstLull < 0
+        ? this.settings.lullFirstDelay - this.time
+        : this.settings.lullInterval - lullCycleTime;
+      const lullWarning = !lullActive &&
+        lullStartsIn <= this.settings.lullWarningDuration;
+      const lullEdgeProgress = lullActive
+        ? Math.min(lullCycleTime, lullSecondsRemaining) / this.settings.lullFadeDuration
+        : 0;
+      const lull = this.settings.lullIntensity *
+        smoothStep(clamp(lullEdgeProgress, 0, 1));
+
       const gustPhase = (this.time / this.settings.gustPeriod +
         this.settings.phaseOffset / TAU) * TAU;
       const gust = Math.pow(Math.max(0, Math.sin(gustPhase)), 3);
@@ -78,11 +117,22 @@
         0.12 * (0.5 + 0.5 * Math.sin(
           this.time * TAU / (this.settings.gustPeriod * 2) + this.settings.phaseOffset
         ));
-      const gustStrength = this.settings.gustIntensity * gust * transitionStrength;
-      const baseStrength = this.settings.baseStrength * backgroundVariation * transitionStrength;
+      const lullSupport = 1 - lull;
+      const gustStrength = this.settings.gustIntensity * gust * transitionStrength * lullSupport;
+      const baseStrength = this.settings.baseStrength * backgroundVariation *
+        transitionStrength * lullSupport;
       const strength = clamp(baseStrength + gustStrength, 0, 1);
 
-      this.current = { strength, direction, gust: gustStrength };
+      this.current = {
+        strength,
+        direction,
+        gust: gustStrength,
+        lull,
+        lullActive,
+        lullWarning,
+        lullStartsIn: Math.max(0, lullStartsIn),
+        lullSecondsRemaining
+      };
       return this.current;
     }
 

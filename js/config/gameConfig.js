@@ -43,7 +43,9 @@
       alignmentTolerance: 0.28,
       drumRotationThreshold: 0.08,
       stopSpeed: 0.08,
-      stallTimeout: 0.8,
+      lullStallSpeed: 0.7,
+      lullStallDuration: 2.5,
+      lullStallRecoveryRate: 2.5,
       chargeDecay: 0.8,
       minimumSeparationPower: 0.55,
       minimumCentrifugalForce: 8
@@ -57,6 +59,12 @@
       phaseOffset: 0,
       environmentalTorque: 2.8,
       momentumGainScale: 0.5,
+      lullFirstDelay: 20,
+      lullInterval: 30,
+      lullDuration: 10,
+      lullWarningDuration: 5,
+      lullIntensity: 0.78,
+      lullFadeDuration: 0.8,
       particleCount: 24
     }),
     gearTrain: Object.freeze({
