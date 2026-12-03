@@ -42,7 +42,7 @@
 
     handleKeyDown(event) {
       const key = this.normalize(event.key);
-      if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "e", "r"].includes(key)) {
+      if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w", "e", "r", "p", "escape"].includes(key)) {
         event.preventDefault();
       }
       if (!this.down.has(key)) {
@@ -59,6 +59,12 @@
     }
 
     handleBlur() {
+      this.releaseHeldInputs();
+      this.pointerId = null;
+      this.pointerInside = false;
+    }
+
+    releaseHeldInputs() {
       if (this.down.size > 0 || this.pointerDown) {
         this.cancelled = true;
       }
@@ -71,7 +77,18 @@
         this.pointerReleased = true;
       }
       this.pointerId = null;
+    }
+
+    reset() {
+      this.down.clear();
+      this.pressed.clear();
+      this.released.clear();
+      this.pointerDown = false;
+      this.pointerPressed = false;
+      this.pointerReleased = false;
+      this.pointerId = null;
       this.pointerInside = false;
+      this.cancelled = false;
     }
 
     updatePointer(event) {

@@ -42,7 +42,7 @@
         </div>
         <div class="header-controls">
           <p class="status" id="game-status" aria-live="polite">Choose Play to begin.</p>
-          <button class="header-menu-button" id="return-to-menu" type="button" hidden>Menu</button>
+          <button class="header-menu-button" id="pause-game" type="button" hidden>Pause</button>
         </div>
       </header>
 
@@ -94,7 +94,8 @@
               <p><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd><br><span>Move through the workshop; while winding, use these keys to align the drums.</span></p>
               <p><kbd>Space</kbd><br><span>Jump between platforms and reach the ore lanes.</span></p>
               <p><kbd>E</kbd> or crank click<br><span>Hold to build spin and momentum. Release to launch.</span></p>
-              <p><kbd>R</kbd><br><span>Restart the current level. Watch the wind and lull warnings.</span></p>
+              <p><kbd>P</kbd> / <kbd>Esc</kbd><br><span>Pause or resume play. The challenge timer stops while paused.</span></p>
+              <p><kbd>R</kbd><br><span>Restart instantly. Watch the wind and lull warnings.</span></p>
             </div>
             <p class="screen-tip">Match ore density to the correct collector ring. Keep the gear train synchronized; Level 2 requires both lane targets.</p>
             <div class="screen-actions">
@@ -115,11 +116,40 @@
           <p class="tutorial-kicker" id="tutorial-step-title"></p>
           <p class="tutorial-instruction" id="tutorial-step-instruction"></p>
         </aside>
+        <div class="pause-overlay" id="pause-overlay" hidden>
+          <section class="outcome-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <p class="tutorial-kicker">GAME PAUSED</p>
+            <h2 id="pause-title">Take a breather.</h2>
+            <p class="outcome-message">The wind and mechanisms will wait here until you resume.</p>
+            <div class="outcome-stats" id="pause-stats"></div>
+            <div class="completion-actions">
+              <button class="continue-button" id="resume-game" type="button">Resume</button>
+              <button class="restart-button" id="restart-paused-level" type="button">Restart level</button>
+              <button class="text-button" id="pause-main-menu" type="button">Main menu</button>
+            </div>
+            <p class="completion-hint">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume.</p>
+          </section>
+        </div>
+        <div class="failure-overlay" id="failure-overlay" hidden>
+          <section class="outcome-card failure-card" role="dialog" aria-modal="true" aria-labelledby="failure-title">
+            <p class="tutorial-kicker">RUN FAILED</p>
+            <h2 id="failure-title">Run failed</h2>
+            <p class="outcome-message" id="failure-message"></p>
+            <div class="outcome-stats" id="failure-stats"></div>
+            <div class="completion-actions">
+              <button class="continue-button" id="retry-failed-level" type="button">Retry level</button>
+              <button class="restart-button" id="failure-level-select" type="button">Level selection</button>
+              <button class="text-button" id="failure-main-menu" type="button">Main menu</button>
+            </div>
+            <p class="completion-hint">Press <kbd>R</kbd> to retry immediately.</p>
+          </section>
+        </div>
         <div class="completion-overlay" id="completion-overlay" hidden>
           <section class="completion-card" role="dialog" aria-modal="true" aria-labelledby="completion-title">
             <p class="tutorial-kicker" id="completion-kicker">LEVEL COMPLETE</p>
             <h2 id="completion-title">Tutorial mastered!</h2>
             <p id="completion-message">You aligned the drums and delivered the required ore.</p>
+            <div class="outcome-stats" id="completion-stats"></div>
             <div class="completion-actions">
               <button class="continue-button" id="continue-level" type="button">Continue to Level 2</button>
               <button class="restart-button" id="restart-level" type="button">Restart tutorial</button>
@@ -151,7 +181,7 @@
       </section>
 
       <footer class="game-footer">
-        <p><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> move (align while winding) <span>·</span> <kbd>Space</kbd> jump <span>·</span> Hold <kbd>E</kbd> or click-hold the crank, release to launch <span>·</span> <kbd>R</kbd> restart</p>
+        <p><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> move (align while winding) <span>·</span> <kbd>Space</kbd> jump <span>·</span> Hold <kbd>E</kbd> or click-hold the crank, release to launch <span>·</span> <kbd>P</kbd> / <kbd>Esc</kbd> pause <span>·</span> <kbd>R</kbd> restart</p>
         <p class="game-note">Changing winds and gusts affect rotor momentum; watch the LULL countdown and hold E at the crank to recover. Align the drums to synchronize linked gears and collector rings, then route separated ore to its matching ring.</p>
       </footer>
     </main>

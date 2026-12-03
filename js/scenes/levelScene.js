@@ -25,7 +25,7 @@
       this.collisionManager = options.collisionManager;
       this.hud = options.hud;
       this.onComplete = options.onComplete;
-      this.onRestart = options.onRestart;
+      this.onFailure = options.onFailure;
       this.player = new Player(this.level.start);
       this.centrifuge = new Centrifuge(this.level.centrifuge);
       this.drums = this.level.drums.map((drum) => new DensityDrum(drum));
@@ -56,41 +56,75 @@
       this.completionRequested = false;
       this.fallRequested = false;
       this.visitedLaneTargets = new Set();
+      this.elapsedTime = 0;
       this.challengeTimeRemaining = Number.isFinite(this.level.challengeDuration)
         ? this.level.challengeDuration
         : null;
-      this.challengeFailed = false;
-      this.challengeFailureReason = "";
     }
 
-    failChallenge(reason) {
-      if (this.challengeTimeRemaining === null || this.challengeFailed) {
+    getRunStatistics(summary = this.oreManager.getSummary()) {
+      return {
+        elapsedSeconds: this.elapsedTime,
+        collected: summary.collected,
+        requiredOres: this.level.requiredOres,
+        separated: summary.separated,
+        mixed: summary.unseparated,
+        delivered: summary.delivered,
+        misrouted: summary.misrouted,
+        visitedTargets: this.visitedLaneTargets.size,
+        requiredTargets: this.level.lanes ? this.level.lanes.length : 0,
+        remainingSeconds: this.challengeTimeRemaining,
+        lanes: summary.lanes.map((lane) => ({
+          id: lane.id,
+          label: lane.label,
+          required: lane.required,
+          delivered: lane.delivered
+        }))
+      };
+    }
+
+    objectivesMet(summary) {
+      if (summary.collected < this.level.requiredOres ||
+          summary.delivered < this.level.requiredOres) {
         return false;
       }
-      this.challengeFailed = true;
-      this.challengeFailureReason = reason;
-      this.state.setStatus(`Pressure Works failed: ${reason} Press R to retry.`);
+      if (!this.level.lanes) {
+        return true;
+      }
+      return summary.lanes.length === this.level.lanes.length &&
+        summary.lanes.every((lane) => lane.delivered >= lane.required) &&
+        this.visitedLaneTargets.size === this.level.lanes.length;
+    }
+
+    pause() {
+      if (!this.windMechanics.active) {
+        return;
+      }
+      this.windMechanics.active = false;
+      this.windMechanics.control = null;
+      this.player.charging = false;
+      this.centrifuge.active = false;
+      this.centrifuge.inputEffort = 0;
+      this.centrifuge.selected = false;
+    }
+
+    failRun(reason) {
+      if (this.state.phase !== "playing") {
+        return false;
+      }
+      this.onFailure(this.levelIndex, reason, this.getRunStatistics());
       return true;
     }
 
     update(deltaTime) {
-      if (this.input.wasPressed("r")) {
-        this.onRestart(this.state.won ? 0 : this.levelIndex);
+      if (this.state.phase !== "playing") {
         return;
       }
-      if (this.state.won) {
-        return;
-      }
-      if (this.state.levelComplete) {
-        return;
-      }
-      if (this.challengeFailed) {
-        return;
-      }
+      this.elapsedTime += deltaTime;
       if (this.challengeTimeRemaining !== null) {
         this.challengeTimeRemaining = Math.max(0, this.challengeTimeRemaining - deltaTime);
         if (this.challengeTimeRemaining === 0) {
-          this.failChallenge("Time expired before both lane targets were cleared.");
+          this.failRun("Time expired before both lane targets were cleared.");
           return;
         }
       }
@@ -166,7 +200,7 @@
           return lane.delivered + recoverableOres < lane.required;
         });
         if (impossibleLane) {
-          this.failChallenge(
+          this.failRun(
             `${impossibleLane.label} no longer has enough ore to meet its ${impossibleLane.required}-ore quota.`
           );
           return;
@@ -222,18 +256,24 @@
           if (this.tutorialGuide) {
             this.tutorialGuide.complete();
           }
-          this.onComplete(this.levelIndex);
+          if (!this.objectivesMet(summary)) {
+            this.state.setStatus("The level objectives have not all been met yet.");
+            return;
+          }
+          const completed = this.onComplete(
+            this.levelIndex,
+            this.getRunStatistics(summary)
+          );
+          if (!completed) {
+            this.state.setStatus("Victory could not be confirmed. Restart the level and try again.");
+          }
           return;
         }
       }
 
       if (this.player.y > world.fallResetY && !this.fallRequested) {
         this.fallRequested = true;
-        if (this.challengeTimeRemaining !== null) {
-          this.failChallenge("You fell out of the pressure lanes.");
-        } else {
-          this.onRestart(this.levelIndex, "You fell! Try another run.");
-        }
+        this.failRun("You fell out of the workshop.");
         return;
       }
       if (this.windMechanics.cancelledTimer <= 0) {
@@ -293,31 +333,6 @@
         this.challengeTimeRemaining,
         this.rings
       );
-      if (this.challengeFailed) {
-        this.drawChallengeFailure(context);
-      }
-    }
-
-    drawChallengeFailure(context) {
-      context.save();
-      context.fillStyle = "rgba(6, 15, 19, 0.78)";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.fillStyle = "#17282f";
-      context.fillRect(canvas.width / 2 - 270, 188, 540, 164);
-      context.strokeStyle = "#df8957";
-      context.lineWidth = 2;
-      context.strokeRect(canvas.width / 2 - 270, 188, 540, 164);
-      context.textAlign = "center";
-      context.fillStyle = "#ffb18a";
-      context.font = "700 24px Segoe UI, sans-serif";
-      context.fillText("PRESSURE WORKS FAILED", canvas.width / 2, 231);
-      context.fillStyle = "#eef4e9";
-      context.font = "13px Segoe UI, sans-serif";
-      context.fillText(this.challengeFailureReason, canvas.width / 2, 269);
-      context.fillStyle = "#ffd78a";
-      context.font = "700 14px Segoe UI, sans-serif";
-      context.fillText("PRESS R TO RETRY", canvas.width / 2, 315);
-      context.restore();
     }
 
     drawLaneGuides(context, width) {

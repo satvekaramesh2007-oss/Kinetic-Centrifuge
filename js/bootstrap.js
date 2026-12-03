@@ -394,9 +394,26 @@
       title: document.getElementById("completion-title"),
       message: document.getElementById("completion-message"),
       hint: document.getElementById("completion-hint"),
+      statistics: document.getElementById("completion-stats"),
       continueButton: document.getElementById("continue-level"),
       restartButton: document.getElementById("restart-level"),
       menuButton: document.getElementById("completion-menu")
+    };
+    const pauseElements = {
+      panel: document.getElementById("pause-overlay"),
+      statistics: document.getElementById("pause-stats"),
+      resumeButton: document.getElementById("resume-game"),
+      restartButton: document.getElementById("restart-paused-level"),
+      menuButton: document.getElementById("pause-main-menu")
+    };
+    const failureElements = {
+      panel: document.getElementById("failure-overlay"),
+      title: document.getElementById("failure-title"),
+      message: document.getElementById("failure-message"),
+      statistics: document.getElementById("failure-stats"),
+      retryButton: document.getElementById("retry-failed-level"),
+      levelSelectButton: document.getElementById("failure-level-select"),
+      menuButton: document.getElementById("failure-main-menu")
     };
     const navigationElements = {
       overlay: document.getElementById("navigation-overlay"),
@@ -412,7 +429,7 @@
       selectLevelOneButton: document.getElementById("select-level-one"),
       selectLevelTwoButton: document.getElementById("select-level-two"),
       instructionsPlayButton: document.getElementById("instructions-play"),
-      returnButton: document.getElementById("return-to-menu"),
+      pauseButton: document.getElementById("pause-game"),
       backButtons: Array.from(document.querySelectorAll("[data-menu-back]"))
     };
     const telemetryElements = {
@@ -460,9 +477,22 @@
       "#completion-title": completionElements.title,
       "#completion-message": completionElements.message,
       "#completion-hint": completionElements.hint,
+      "#completion-stats": completionElements.statistics,
       "#continue-level": completionElements.continueButton,
       "#restart-level": completionElements.restartButton,
       "#completion-menu": completionElements.menuButton,
+      "#pause-overlay": pauseElements.panel,
+      "#pause-stats": pauseElements.statistics,
+      "#resume-game": pauseElements.resumeButton,
+      "#restart-paused-level": pauseElements.restartButton,
+      "#pause-main-menu": pauseElements.menuButton,
+      "#failure-overlay": failureElements.panel,
+      "#failure-title": failureElements.title,
+      "#failure-message": failureElements.message,
+      "#failure-stats": failureElements.statistics,
+      "#retry-failed-level": failureElements.retryButton,
+      "#failure-level-select": failureElements.levelSelectButton,
+      "#failure-main-menu": failureElements.menuButton,
       "#navigation-overlay": navigationElements.overlay,
       ".game-shell": navigationElements.gameShell,
       "#main-menu-screen": navigationElements.mainMenu,
@@ -476,7 +506,7 @@
       "#select-level-one": navigationElements.selectLevelOneButton,
       "#select-level-two": navigationElements.selectLevelTwoButton,
       "#instructions-play": navigationElements.instructionsPlayButton,
-      "#return-to-menu": navigationElements.returnButton,
+      "#pause-game": navigationElements.pauseButton,
       "#live-hud": telemetryElements.panel,
       "#hud-level-name": telemetryElements.levelName,
       "#hud-objectives": telemetryElements.objectives,
@@ -607,6 +637,8 @@
       statusElement,
       tutorialElements,
       completionElements,
+      pauseElements,
+      failureElements,
       navigationElements,
       telemetryElements,
       modules
@@ -625,6 +657,8 @@
       statusElement,
       tutorialElements,
       completionElements,
+      pauseElements,
+      failureElements,
       navigationElements,
       telemetryElements,
       modules
@@ -688,7 +722,72 @@
       function setPlayingInterface(isPlaying) {
         navigationElements.gameShell.classList.toggle("menu-open", !isPlaying);
         telemetryElements.panel.hidden = !isPlaying;
-        navigationElements.returnButton.hidden = !isPlaying;
+        navigationElements.pauseButton.hidden = !isPlaying;
+      }
+
+      function formatDuration(seconds) {
+        const totalSeconds = Math.max(0, Math.floor(seconds));
+        return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+      }
+
+      function renderRunStatistics(container, statistics) {
+        container.replaceChildren();
+        const rows = [
+          ["Time", formatDuration(statistics.elapsedSeconds)],
+          ["Ores", `${statistics.collected}/${statistics.requiredOres}`],
+          ["Separated", statistics.separated],
+          ["Delivered", statistics.delivered],
+          ["Still mixed", statistics.mixed],
+          ["Misrouted", statistics.misrouted]
+        ];
+        if (statistics.requiredTargets > 0) {
+          rows.push(["Targets", `${statistics.visitedTargets}/${statistics.requiredTargets}`]);
+          for (const lane of statistics.lanes) {
+            rows.push([lane.label, `${lane.delivered}/${lane.required}`]);
+          }
+        }
+        if (Number.isFinite(statistics.remainingSeconds)) {
+          rows.push(["Time left", formatDuration(statistics.remainingSeconds)]);
+        }
+        for (const [label, value] of rows) {
+          const item = document.createElement("div");
+          const title = document.createElement("span");
+          const result = document.createElement("strong");
+          item.className = "outcome-stat";
+          title.textContent = label;
+          result.textContent = String(value);
+          item.append(title, result);
+          container.append(item);
+        }
+      }
+
+      function objectivesSatisfied(index, statistics) {
+        const level = levels[index];
+        if (!level ||
+            !statistics ||
+            statistics.requiredOres !== level.requiredOres ||
+            !Number.isInteger(statistics.collected) ||
+            statistics.collected < level.requiredOres ||
+            !Number.isInteger(statistics.delivered) ||
+            statistics.delivered < level.requiredOres) {
+          return false;
+        }
+        if (!level.lanes) {
+          return statistics.requiredTargets === 0;
+        }
+        const laneStats = new Map(
+          Array.isArray(statistics.lanes)
+            ? statistics.lanes.map((lane) => [lane.id, lane])
+            : []
+        );
+        return statistics.requiredTargets === level.lanes.length &&
+          statistics.visitedTargets >= level.lanes.length &&
+          level.lanes.every((lane) => {
+            const progress = laneStats.get(lane.id);
+            return progress &&
+              progress.required === lane.requiredOres &&
+              progress.delivered >= lane.requiredOres;
+          });
       }
 
       eventBus.on("ore:collected", ({ ore }) => state.collectOre(ore));
@@ -704,6 +803,8 @@
       eventBus.on("level:started", () => {
         tutorialElements.panel.hidden = true;
         completionElements.panel.hidden = true;
+        pauseElements.panel.hidden = true;
+        failureElements.panel.hidden = true;
       });
 
       resizeCanvas = () => {
@@ -717,6 +818,7 @@
       function startLevel(index, restartMessage) {
         const levelIndex = (index + levels.length) % levels.length;
         const level = levels[levelIndex];
+        input.reset();
         setPlayingInterface(true);
         hideNavigationOverlay();
         state.beginLevel(levelIndex, level);
@@ -732,14 +834,20 @@
           physics,
           collisionManager: collisions,
           hud,
-          onRestart: startLevel,
-          onComplete: completeLevel
+          onComplete: completeLevel,
+          onFailure: failLevel
         }));
+        sceneManager.update(0);
       }
 
-      function completeLevel(index) {
+      function completeLevel(index, statistics) {
+        if (!objectivesSatisfied(index, statistics) ||
+            !state.completeLevel(index === levels.length - 1, statistics)) {
+          state.setStatus("Victory could not be confirmed because the level objectives are incomplete.");
+          return false;
+        }
+        renderRunStatistics(completionElements.statistics, statistics);
         if (index === 0) {
-          state.levelComplete = true;
           state.setStatus("Tutorial complete! Continue to Pressure Works or restart.");
           completionElements.kicker.textContent = "LEVEL 1 COMPLETE";
           completionElements.title.textContent = "Tutorial mastered!";
@@ -750,13 +858,8 @@
           completionElements.hint.textContent = "Pressure Works adds two lanes, linked gears, and a wind-lull timer.";
           completionElements.panel.hidden = false;
           completionElements.continueButton.focus();
-          return;
+          return true;
         }
-        if (index + 1 < levels.length) {
-          startLevel(index + 1, `${levels[index].name} complete! Next: ${levels[index + 1].name}.`);
-          return;
-        }
-        state.won = true;
         state.setStatus("Both pressure targets cleared! Choose a new run or return to the menu.");
         completionElements.kicker.textContent = "ALL TARGETS CLEARED";
         completionElements.title.textContent = "Pressure Works mastered!";
@@ -767,6 +870,22 @@
         completionElements.hint.textContent = "The wind shifts each run. Keep both targets and the timer in view.";
         completionElements.panel.hidden = false;
         completionElements.continueButton.focus();
+        return true;
+      }
+
+      function failLevel(index, reason, statistics) {
+        if (!state.failLevel(reason, statistics)) {
+          return false;
+        }
+        pauseElements.panel.hidden = true;
+        completionElements.panel.hidden = true;
+        failureElements.title.textContent = `${levels[index].name} run ended`;
+        failureElements.message.textContent = reason;
+        failureElements.retryButton.textContent = `Retry ${levels[index].name}`;
+        renderRunStatistics(failureElements.statistics, statistics);
+        failureElements.panel.hidden = false;
+        failureElements.retryButton.focus();
+        return true;
       }
 
       const handleContinue = () => {
@@ -778,20 +897,43 @@
           startLevel(0);
           canvas.focus();
         } else {
-          sceneManager.setScene(null);
-          completionElements.panel.hidden = true;
-          setPlayingInterface(false);
-          showNavigationScreen("level-select-screen");
-          state.setStatus("Choose a level to begin.");
+          returnToNavigation("level-select-screen");
         }
       };
-      const handleReturnToMenu = () => {
+      const returnToNavigation = (screenId) => {
         sceneManager.setScene(null);
         tutorialElements.panel.hidden = true;
         completionElements.panel.hidden = true;
+        pauseElements.panel.hidden = true;
+        failureElements.panel.hidden = true;
         setPlayingInterface(false);
-        showNavigationScreen("main-menu-screen");
-        state.setStatus("Paused. Choose Play or select a level.");
+        state.enterMenu();
+        showNavigationScreen(screenId);
+      };
+      const handleReturnToMenu = () => returnToNavigation("main-menu-screen");
+      const handlePause = () => {
+        if (!state.pause()) {
+          return;
+        }
+        const scene = sceneManager.activeScene;
+        if (!scene || typeof scene.pause !== "function") {
+          throw new Error("Cannot pause because the active level scene does not support suspension.");
+        }
+        input.releaseHeldInputs();
+        scene.pause();
+        pauseElements.panel.hidden = false;
+        renderRunStatistics(pauseElements.statistics, scene.getRunStatistics());
+        pauseElements.resumeButton.focus();
+      };
+      const handleResume = () => {
+        if (state.resume()) {
+          pauseElements.panel.hidden = true;
+          canvas.focus();
+        }
+      };
+      const retryCurrentLevel = () => {
+        startLevel(state.levelIndex);
+        canvas.focus();
       };
       const bindClick = (element, handler) => {
         element.addEventListener("click", handler);
@@ -801,6 +943,12 @@
       bindClick(completionElements.continueButton, handleContinue);
       bindClick(completionElements.restartButton, handleRestart);
       bindClick(completionElements.menuButton, handleReturnToMenu);
+      bindClick(pauseElements.resumeButton, handleResume);
+      bindClick(pauseElements.restartButton, retryCurrentLevel);
+      bindClick(pauseElements.menuButton, handleReturnToMenu);
+      bindClick(failureElements.retryButton, retryCurrentLevel);
+      bindClick(failureElements.levelSelectButton, () => returnToNavigation("level-select-screen"));
+      bindClick(failureElements.menuButton, handleReturnToMenu);
       bindClick(navigationElements.playButton, () => {
         startLevel(0);
         canvas.focus();
@@ -819,7 +967,7 @@
         startLevel(0);
         canvas.focus();
       });
-      bindClick(navigationElements.returnButton, handleReturnToMenu);
+      bindClick(navigationElements.pauseButton, handlePause);
       for (const button of navigationElements.backButtons) {
         bindClick(button, () => showNavigationScreen(button.dataset.menuBack));
       }
@@ -839,10 +987,26 @@
       function gameLoop(timestamp) {
         const deltaTime = Math.min((timestamp - previousTime) / 1000 || 0, 1 / 30);
         previousTime = timestamp;
-        if (sceneManager.activeScene) {
+        if (state.phase === "playing") {
           state.time += deltaTime;
+          if (input.wasPressed("r")) {
+            retryCurrentLevel();
+          } else if (input.wasPressed("p") || input.wasPressed("escape")) {
+            handlePause();
+          } else {
+            sceneManager.update(deltaTime);
+          }
+        } else if (state.phase === "paused") {
+          if (input.wasPressed("p") || input.wasPressed("escape")) {
+            handleResume();
+          }
+        } else if (state.phase === "failure") {
+          if (input.wasPressed("r")) {
+            retryCurrentLevel();
+          }
+        } else if (state.phase === "victory" && input.wasPressed("r")) {
+          startLevel(state.won ? 0 : state.levelIndex);
         }
-        sceneManager.update(deltaTime);
         sceneManager.render(context);
         input.endFrame();
         window.requestAnimationFrame(gameLoop);
